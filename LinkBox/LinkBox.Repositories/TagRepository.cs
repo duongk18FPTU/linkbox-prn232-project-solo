@@ -1,0 +1,21 @@
+using LinkBox.BusinessObjects.Entities;
+using LinkBox.DataAccess.DAOs;
+
+namespace LinkBox.Repositories;
+
+public class TagRepository : ITagRepository
+{
+    private readonly TagDAO _tagDAO;
+
+    public TagRepository(TagDAO tagDAO)
+    {
+        _tagDAO = tagDAO;
+    }
+
+    public async Task<List<Tag>> GetAllAsync() => await _tagDAO.GetAllAsync();
+    public async Task<Tag?> GetByIdAsync(int id) => await _tagDAO.GetByIdAsync(id);
+    public async Task<Tag?> GetByNameAsync(string name) => await _tagDAO.GetByNameAsync(name);
+    public async Task<Tag> GetOrCreateAsync(string name) => await _tagDAO.GetOrCreateAsync(name);
+    public async Task<Tag> CreateAsync(Tag tag) => await _tagDAO.CreateAsync(tag);
+    public async Task DeleteAsync(Tag tag) => await _tagDAO.DeleteAsync(tag);
+}
