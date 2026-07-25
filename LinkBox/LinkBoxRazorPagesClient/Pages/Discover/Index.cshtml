@@ -1,7 +1,9 @@
 @page "/Discover"
+@using LinkBox.BusinessObjects.Enums
 @model LinkBoxRazorPagesClient.Pages.Discover.IndexModel
 @{
     ViewData["Title"] = "Discover";
+    var returnUrl = $"{Request.Path}{Request.QueryString}";
 }
 
 @section Styles {
@@ -13,10 +15,20 @@
 <header class="links-page-header discover-page-header">
     <div>
         <h1>Discover</h1>
-        <p>Open public video links in a protected quick view without leaving your LinkBox workspace.</p>
+        <p>Search public links shared by the LinkBox community, then like or copy useful finds into your private library.</p>
     </div>
     <span class="discover-scope">Public links only</span>
 </header>
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="link-alert link-alert-success" role="status">@Model.SuccessMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="link-alert link-alert-error" role="alert">@Model.ErrorMessage</div>
+}
 
 @if (!string.IsNullOrWhiteSpace(Model.LoadError))
 {
@@ -28,6 +40,55 @@
 }
 else
 {
+    <section class="discover-toolbar-shell" aria-label="Search and filter public links">
+        <div class="discover-toolbar-core">
+            <form method="get" id="discover-filter-form">
+                <input type="hidden" name="Filter.PageIndex" value="1" />
+                <input type="hidden" name="Filter.PageSize" value="12" />
+
+                <div class="discover-filter-grid">
+                    <div class="link-field discover-search-field">
+                        <label asp-for="Filter.SearchKeyword">Search public links</label>
+                        <input asp-for="Filter.SearchKeyword"
+                               type="search"
+                               placeholder="Title, URL, note or creator"
+                               autocomplete="off" />
+                    </div>
+
+                    <div class="link-field">
+                        <label asp-for="Filter.Tag">Tag</label>
+                        <input asp-for="Filter.Tag" placeholder="e.g. dotnet" autocomplete="off" />
+                    </div>
+
+                    <div class="link-field">
+                        <label asp-for="Filter.Platform">Platform</label>
+                        <select asp-for="Filter.Platform" asp-items="Html.GetEnumSelectList<Platform>()">
+                            <option value="">All platforms</option>
+                        </select>
+                    </div>
+
+                    <div class="link-field">
+                        <label asp-for="Filter.SortBy">Sort</label>
+                        <select asp-for="Filter.SortBy">
+                            <option value="newest">Newest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="popular">Most liked</option>
+                            <option value="title">Title</option>
+                        </select>
+                    </div>
+
+                    <div class="links-toolbar-actions discover-toolbar-actions">
+                        <button class="link-button discover-primary-button" type="submit">Apply filters</button>
+                        @if (Model.HasActiveFilters)
+                        {
+                            <a class="link-button link-button-text" asp-page="/Discover/Index">Clear</a>
+                        }
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
     <section id="discover-results"
              class="links-results discover-results"
              aria-live="polite"
@@ -48,10 +109,19 @@ else
             @if (Model.Catalog.Items.Count == 0)
             {
                 <div class="links-state links-state-empty" role="status">
-                    <div class="links-empty-mark" aria-hidden="true">LB</div>
-                    <h2>No public links yet</h2>
-                    <p>Public links will appear here when LinkBox users choose to share them.</p>
-                    <a class="link-button link-button-secondary" asp-page="/Links/Index">Return to My Links</a>
+                    <div class="links-empty-mark discover-empty-mark" aria-hidden="true">LB</div>
+                    @if (Model.HasActiveFilters)
+                    {
+                        <h2>No public links match these filters</h2>
+                        <p>Try a broader search, another platform or a different tag.</p>
+                        <a class="link-button link-button-secondary" asp-page="/Discover/Index">Clear filters</a>
+                    }
+                    else
+                    {
+                        <h2>No public links yet</h2>
+                        <p>Links appear here after their owners publish them from My Links.</p>
+                        <a class="link-button link-button-secondary" asp-page="/Links/Index">Return to My Links</a>
+                    }
                 </div>
             }
             else
@@ -63,7 +133,7 @@ else
                     </p>
                 </div>
 
-                <div class="links-grid" role="list" aria-label="Public links">
+                <div class="links-grid discover-grid" role="list" aria-label="Public links">
                     @foreach (var link in Model.Catalog.Items)
                     {
                         var platformClass = link.PlatformName.ToLowerInvariant();
@@ -82,30 +152,82 @@ else
                                              height="270"
                                              data-link-thumbnail />
                                     }
-                                    <span class="platform-badge">@link.PlatformName</span>
                                 </div>
 
                                 <div class="link-card-body">
                                     <div class="link-card-heading">
                                         <div>
-                                            <h2>@link.Title</h2>
-                                            <span class="discover-visibility">Shared publicly</span>
+                                            <h2>
+                                                <a class="discover-title-link"
+                                                   asp-page="/Discover/Details"
+                                                   asp-route-id="@link.Id">@link.Title</a>
+                                            </h2>
+                                            <a class="link-host"
+                                               href="@link.Url"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               title="@link.Url">@IndexModel.GetDisplayHost(link.Url)</a>
                                         </div>
                                     </div>
+
+                                    <p class="discover-owner">
+                                        <span>@link.PlatformName</span>
+                                        <span>Shared by <strong>@link.OwnerUsername</strong></span>
+                                    </p>
+
+                                    @if (!string.IsNullOrWhiteSpace(link.Note))
+                                    {
+                                        <p class="link-note">@link.Note</p>
+                                    }
+
+                                    @if (link.Tags.Count > 0)
+                                    {
+                                        <div class="link-taxonomy" aria-label="Tags">
+                                            @foreach (var tag in link.Tags.Take(4))
+                                            {
+                                                <span class="tag-pill">#@tag</span>
+                                            }
+                                            @if (link.Tags.Count > 4)
+                                            {
+                                                <span class="tag-pill">+@(link.Tags.Count - 4)</span>
+                                            }
+                                        </div>
+                                    }
 
                                     <div class="link-card-footer">
                                         <div class="link-card-stats">
                                             <span class="like-count">@link.LikeCount @(link.LikeCount == 1 ? "like" : "likes")</span>
                                             <time datetime="@link.CreatedAt.ToString("O")">@link.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time>
                                         </div>
-                                        <div class="link-card-actions">
-                                            <button class="link-action discover-quick-view"
+                                        <div class="link-card-actions discover-card-actions">
+                                            <button class="link-action"
                                                     type="button"
                                                     data-embed-trigger
                                                     data-embed-id="@link.Id"
-                                                    data-embed-title="@link.Title">
-                                                Quick view
-                                            </button>
+                                                    data-embed-title="@link.Title">Quick view</button>
+                                            <form method="post"
+                                                  asp-page-handler="@(link.IsLikedByCurrentUser ? "Unlike" : "Like")"
+                                                  class="inline-action-form"
+                                                  data-discover-action>
+                                                <input type="hidden" name="id" value="@link.Id" />
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button class="link-action discover-like-action @(link.IsLikedByCurrentUser ? "is-liked" : null)"
+                                                        type="submit"
+                                                        aria-pressed="@link.IsLikedByCurrentUser.ToString().ToLowerInvariant()"
+                                                        data-submit-label="Saving">
+                                                    @(link.IsLikedByCurrentUser ? "Unlike" : "Like")
+                                                </button>
+                                            </form>
+                                            <form method="post"
+                                                  asp-page-handler="Clone"
+                                                  class="inline-action-form"
+                                                  data-discover-action>
+                                                <input type="hidden" name="id" value="@link.Id" />
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button class="link-action discover-clone-action"
+                                                        type="submit"
+                                                        data-submit-label="Copying">Copy</button>
+                                            </form>
                                         </div>
                                     </div>
                                 </div>
@@ -120,11 +242,9 @@ else
                         @if (Model.Catalog.HasPreviousPage)
                         {
                             <a asp-page="/Discover/Index"
-                               asp-route-pageIndex="@(Model.Catalog.PageIndex - 1)"
+                               asp-all-route-data="@Model.GetPageRoute(Model.Catalog.PageIndex - 1)"
                                rel="prev"
-                               data-discover-page>
-                                Previous
-                            </a>
+                               data-discover-page>Previous</a>
                         }
 
                         <span>Page @Model.Catalog.PageIndex of @Model.Catalog.TotalPages</span>
@@ -132,11 +252,9 @@ else
                         @if (Model.Catalog.HasNextPage)
                         {
                             <a asp-page="/Discover/Index"
-                               asp-route-pageIndex="@(Model.Catalog.PageIndex + 1)"
+                               asp-all-route-data="@Model.GetPageRoute(Model.Catalog.PageIndex + 1)"
                                rel="next"
-                               data-discover-page>
-                                Next
-                            </a>
+                               data-discover-page>Next</a>
                         }
                     </nav>
                 }

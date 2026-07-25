@@ -38,6 +38,7 @@ builder.Services.AddScoped<ISharedBoxRepository, SharedBoxRepository>();
 // DI for Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ILinkService, LinkService>();
+builder.Services.AddScoped<IDiscoverService, DiscoverService>();
 builder.Services.AddScoped<IEmbedService, EmbedService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITagService, TagService>();

@@ -22,6 +22,11 @@ public interface ILinkService
         LinkUpdateDto updateDto,
         int userId,
         CancellationToken cancellationToken = default);
+    Task<LinkDetailDto> UpdateVisibilityAsync(
+        int id,
+        LinkVisibilityUpdateDto updateDto,
+        int userId,
+        CancellationToken cancellationToken = default);
     Task DeleteLinkAsync(
         int id,
         int userId,

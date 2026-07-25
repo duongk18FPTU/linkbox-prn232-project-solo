@@ -311,6 +311,49 @@ public class LinkServiceTests
         Assert.Equal("new", result.Tags.Single());
     }
 
+    [Fact]
+    public async Task UpdateVisibility_Owner_PublishesLinkWithoutChangingContent()
+    {
+        var link = new Link
+        {
+            Id = 70,
+            UserId = 5,
+            Url = "https://example.com/",
+            Title = "Owned",
+            Note = "Keep this note",
+            Platform = Platform.Other,
+            Visibility = Visibility.Private
+        };
+        _linkRepository.GetOwnedByIdWithDetailsAsync(
+                70,
+                5,
+                Arg.Any<CancellationToken>())
+            .Returns(link);
+
+        var result = await _service.UpdateVisibilityAsync(
+            70,
+            new LinkVisibilityUpdateDto { Visibility = Visibility.Public },
+            userId: 5);
+
+        Assert.Equal(Visibility.Public, result.Visibility);
+        Assert.Equal("Owned", result.Title);
+        Assert.Equal("Keep this note", result.Note);
+        Assert.NotNull(link.UpdatedAt);
+        await _linkRepository.Received(1).UpdateAsync(link);
+    }
+
+    [Fact]
+    public async Task UpdateVisibility_OtherUsersLink_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.UpdateVisibilityAsync(
+                70,
+                new LinkVisibilityUpdateDto { Visibility = Visibility.Public },
+                userId: 99));
+
+        await _linkRepository.DidNotReceive().UpdateAsync(Arg.Any<Link>());
+    }
+
     private static LinkCreateDto ValidCreateDto() => new()
     {
         Url = "https://example.com",

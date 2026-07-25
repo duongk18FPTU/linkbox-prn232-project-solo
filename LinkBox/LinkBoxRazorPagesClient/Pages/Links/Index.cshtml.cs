@@ -2,6 +2,7 @@ using LinkBox.BusinessObjects.DTOs.Category;
 using LinkBox.BusinessObjects.DTOs.Common;
 using LinkBox.BusinessObjects.DTOs.Embed;
 using LinkBox.BusinessObjects.DTOs.Link;
+using LinkBox.BusinessObjects.Enums;
 using LinkBoxRazorPagesClient.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -121,6 +122,42 @@ public class IndexModel : PageModel
         else
         {
             ErrorMessage = error ?? "We could not delete the link.";
+        }
+
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostVisibilityAsync(
+        int id,
+        Visibility visibility,
+        CancellationToken cancellationToken)
+    {
+        if (id < 1 || !Enum.IsDefined(visibility))
+        {
+            ErrorMessage = "The visibility request is invalid.";
+            return RedirectToPage();
+        }
+
+        var (updated, isUnauthorized, error) =
+            await _linkApiService.UpdateVisibilityAsync(
+                id,
+                new LinkVisibilityUpdateDto { Visibility = visibility },
+                cancellationToken);
+
+        if (isUnauthorized)
+        {
+            return await HandleUnauthorizedAsync();
+        }
+
+        if (updated is null)
+        {
+            ErrorMessage = error ?? "We could not update link visibility.";
+        }
+        else
+        {
+            SuccessMessage = updated.Visibility == Visibility.Public
+                ? $"\"{updated.Title}\" is now visible in Discover."
+                : $"\"{updated.Title}\" is now private.";
         }
 
         return RedirectToPage();

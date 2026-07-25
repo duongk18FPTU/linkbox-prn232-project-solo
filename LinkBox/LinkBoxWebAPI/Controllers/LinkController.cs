@@ -75,6 +75,21 @@ public class LinkController : BaseApiController
         return OkResponse(updated, "Link updated successfully.");
     }
 
+    [HttpPatch("{id:int}/visibility")]
+    public async Task<IActionResult> UpdateVisibility(
+        int id,
+        [FromBody] LinkVisibilityUpdateDto dto,
+        CancellationToken cancellationToken)
+    {
+        var updated = await _linkService.UpdateVisibilityAsync(
+            id,
+            dto,
+            CurrentUserId,
+            cancellationToken);
+
+        return OkResponse(updated, "Link visibility updated successfully.");
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteLink(int id, CancellationToken cancellationToken)
     {

@@ -42,6 +42,7 @@ builder.Services.AddHttpClient("LinkBoxApi", client =>
 builder.Services.AddScoped<AuthApiService>();
 builder.Services.AddScoped<CategoryApiService>();
 builder.Services.AddScoped<LinkApiService>();
+builder.Services.AddScoped<DiscoverApiService>();
 builder.Services.AddScoped<EmbedApiService>();
 
 // HttpContextAccessor for accessing current user in services

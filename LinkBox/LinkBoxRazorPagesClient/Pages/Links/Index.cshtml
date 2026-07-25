@@ -228,6 +228,20 @@ else
                                             </button>
                                             <a class="link-action" href="@link.Url" target="_blank" rel="noopener noreferrer">Open</a>
                                             <a class="link-action" asp-page="/Links/Edit" asp-route-id="@link.Id">Edit</a>
+                                            <form method="post"
+                                                  asp-page-handler="Visibility"
+                                                  class="inline-action-form"
+                                                  data-submitting-form>
+                                                <input type="hidden" name="id" value="@link.Id" />
+                                                <input type="hidden"
+                                                       name="visibility"
+                                                       value="@(link.Visibility == Visibility.Public ? Visibility.Private : Visibility.Public)" />
+                                                <button class="link-action"
+                                                        type="submit"
+                                                        data-submit-label="Updating">
+                                                    @(link.Visibility == Visibility.Public ? "Make private" : "Publish")
+                                                </button>
+                                            </form>
                                             <button class="link-action link-action-danger"
                                                     type="button"
                                                     data-delete-link
@@ -299,6 +313,15 @@ else
                 results?.setAttribute('aria-busy', 'true');
                 if (skeleton) skeleton.hidden = false;
                 if (content) content.hidden = true;
+            });
+
+            document.querySelectorAll('[data-submitting-form]').forEach((form) => {
+                form.addEventListener('submit', () => {
+                    const button = form.querySelector('button[type="submit"]');
+                    if (!button) return;
+                    button.disabled = true;
+                    button.textContent = button.dataset.submitLabel ?? 'Working';
+                });
             });
 
             const dialog = document.getElementById('delete-link-dialog');

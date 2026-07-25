@@ -171,6 +171,25 @@ public class LinkService : ILinkService
         await _linkRepository.DeleteAsync(link);
     }
 
+    public async Task<LinkDetailDto> UpdateVisibilityAsync(
+        int id,
+        LinkVisibilityUpdateDto updateDto,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var link = await GetOwnedLinkOrThrowAsync(id, userId, cancellationToken);
+        ValidateVisibility(updateDto.Visibility);
+
+        if (link.Visibility != updateDto.Visibility)
+        {
+            link.Visibility = updateDto.Visibility;
+            link.UpdatedAt = DateTime.UtcNow;
+            await _linkRepository.UpdateAsync(link);
+        }
+
+        return MapToDetail(link);
+    }
+
     private async Task<Link> GetOwnedLinkOrThrowAsync(
         int id,
         int userId,

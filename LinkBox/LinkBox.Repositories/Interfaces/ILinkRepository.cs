@@ -1,4 +1,5 @@
 using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.Discover;
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
@@ -10,6 +11,9 @@ public interface ILinkRepository
     Task<List<Link>> GetAllAsync();
     Task<Link?> GetByIdAsync(int id);
     Task<Link?> GetByIdWithDetailsAsync(int id);
+    Task<Link?> GetPublicByIdWithDetailsAsync(
+        int id,
+        CancellationToken cancellationToken = default);
     Task<Link?> GetOwnedByIdWithDetailsAsync(int id, int userId, CancellationToken cancellationToken = default);
     Task<Link?> GetAccessibleForEmbedAsync(
         int id,
@@ -27,6 +31,9 @@ public interface ILinkRepository
     Task<PagedResponse<Link>> GetOwnedPageAsync(
         int userId,
         LinkFilterDto filter,
+        CancellationToken cancellationToken = default);
+    Task<PagedResponse<Link>> GetPublicPageAsync(
+        DiscoverFilterDto filter,
         CancellationToken cancellationToken = default);
     Task<List<Link>> GetByUserIdAsync(int userId);
     Task<List<Link>> GetPublicLinksAsync();

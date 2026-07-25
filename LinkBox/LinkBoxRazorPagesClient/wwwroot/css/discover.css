@@ -1,3 +1,5 @@
+/* Discover shares the fixed ambient mesh and dot matrix texture from app.css. */
+
 .discover-page-header {
     align-items: center;
 }
@@ -5,39 +7,371 @@
 .discover-scope {
     flex: 0 0 auto;
     padding: 7px 10px;
-    border: 1px solid rgba(52, 211, 153, 0.28);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    border-top-color: rgba(167, 243, 208, 0.62);
     border-radius: 8px;
-    background: rgba(6, 78, 59, 0.28);
-    color: #a7f3d0;
+    background: rgba(6, 78, 59, 0.3);
+    color: #b7f7db;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.68rem;
     font-weight: 750;
     letter-spacing: 0.04em;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.discover-toolbar-shell {
+    position: relative;
+    margin-bottom: 26px;
+    padding: 3px;
+    border: 1px solid rgba(148, 163, 184, 0.17);
+    border-top-color: rgba(226, 232, 240, 0.3);
+    border-radius: 16px;
+    background: rgba(9, 17, 30, 0.8);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.045),
+        0 16px 42px rgba(3, 12, 28, 0.28);
+}
+
+.discover-toolbar-core {
+    padding: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    background: rgba(18, 30, 48, 0.77);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.discover-filter-grid {
+    display: grid;
+    grid-template-columns:
+        minmax(240px, 1.7fr)
+        repeat(3, minmax(130px, 1fr))
+        auto;
+    gap: 13px;
+    align-items: end;
+}
+
+.discover-toolbar-actions {
+    min-height: 40px;
+}
+
+.discover-primary-button {
+    border-color: rgba(52, 211, 153, 0.48);
+    border-top-color: rgba(167, 243, 208, 0.74);
+    background: #087a5b;
+    color: #effff9;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 8px 24px rgba(4, 47, 46, 0.32);
+}
+
+.discover-primary-button:hover {
+    border-color: rgba(110, 231, 183, 0.72);
+    background: #0a8d68;
+    color: #effff9;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 11px 28px rgba(4, 47, 46, 0.42);
+}
+
+.discover-primary-button:focus-visible,
+.discover-title-link:focus-visible,
+.discover-detail-host:focus-visible,
+.discover-back-nav a:focus-visible,
+.discover-like-button:focus-visible {
+    outline: 3px solid rgba(52, 211, 153, 0.38);
+    outline-offset: 3px;
+}
+
+.discover-card {
+    background: rgba(7, 17, 29, 0.86);
+}
+
+.discover-card .link-card-surface {
+    background: rgba(24, 38, 57, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.discover-card:hover,
+.discover-card:focus-within {
+    border-color: rgba(52, 211, 153, 0.46);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        0 20px 44px rgba(3, 25, 31, 0.52),
+        0 0 0 1px rgba(16, 185, 129, 0.08);
 }
 
 .discover-card .link-card-body {
-    min-height: 150px;
+    min-height: 275px;
 }
 
-.discover-visibility {
+.discover-title-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.discover-title-link:hover {
+    color: #b7f7db;
+}
+
+.discover-owner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 8px 0 0;
+    color: #91a3b9;
+    font-size: 0.73rem;
+    line-height: 1.45;
+}
+
+.discover-owner span:first-child {
+    color: #78d9b2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.discover-owner strong {
+    color: #cbd8e6;
+    font-weight: 650;
+}
+
+.discover-card-actions {
+    gap: 4px;
+}
+
+.discover-like-action {
+    border-color: rgba(52, 211, 153, 0.2);
+}
+
+.discover-like-action:hover,
+.discover-like-action.is-liked {
+    border-color: rgba(52, 211, 153, 0.42);
+    background: rgba(6, 95, 70, 0.36);
+    color: #b7f7db;
+}
+
+.discover-clone-action {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(51, 65, 85, 0.48);
+    color: #e2e8f0;
+}
+
+.discover-empty-mark {
+    border-color: rgba(52, 211, 153, 0.42);
+    border-top-color: rgba(167, 243, 208, 0.7);
+    background: rgba(6, 78, 59, 0.25);
+    color: #b7f7db;
+}
+
+.discover-back-nav {
+    margin-bottom: 18px;
+}
+
+.discover-back-nav a {
+    color: #9db0c6;
+    font-size: 0.82rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.discover-back-nav a:hover {
+    color: #b7f7db;
+}
+
+.discover-detail-shell {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 4px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-top-color: rgba(226, 232, 240, 0.34);
+    border-radius: 18px;
+    background: rgba(7, 17, 29, 0.88);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.055),
+        0 24px 64px rgba(3, 12, 28, 0.4);
+}
+
+.discover-detail-core {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+    min-height: 520px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.055);
+    border-radius: 13px;
+    background: rgba(22, 35, 54, 0.86);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.discover-detail-media {
+    position: relative;
+    min-height: 420px;
+    overflow: hidden;
+    border-right: 1px solid rgba(148, 163, 184, 0.14);
+    background: #111d2e;
+}
+
+.discover-detail-media img {
+    position: relative;
+    z-index: 1;
     display: block;
-    margin-top: 6px;
-    color: #8fa0b5;
-    font-size: 0.72rem;
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    object-fit: cover;
 }
 
-.discover-quick-view {
-    border-color: rgba(165, 180, 252, 0.35);
-    border-top-color: rgba(224, 231, 255, 0.56);
-    background: #5558d9;
-    color: #f8fafc;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+.discover-detail-media img.is-unavailable {
+    opacity: 0;
 }
 
-.discover-quick-view:hover {
-    border-color: rgba(199, 210, 254, 0.58);
-    background: #6467e5;
-    color: #f8fafc;
+.discover-detail-content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: clamp(24px, 4vw, 44px);
+}
+
+.discover-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 13px;
+    color: #8fa1b7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    line-height: 1.5;
+}
+
+.discover-detail-meta span:first-child {
+    color: #78d9b2;
+    font-weight: 750;
+}
+
+.discover-detail-meta strong {
+    color: #cbd8e6;
+}
+
+.discover-detail-content h1 {
+    margin: 22px 0 0;
+    color: #f1f5f9;
+    font-size: clamp(1.75rem, 4vw, 2.6rem);
+    font-weight: 730;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+}
+
+.discover-detail-host {
+    overflow: hidden;
+    margin-top: 11px;
+    color: #81e4bc;
+    font-size: 0.79rem;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.discover-detail-host:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.discover-detail-note {
+    margin: 24px 0 0;
+    color: #b4c0cf;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.discover-detail-tags {
+    margin-top: 22px;
+}
+
+.discover-detail-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: auto;
+    padding-top: 28px;
+    color: #91a2b6;
+    font-size: 0.76rem;
+}
+
+.discover-detail-stats strong {
+    color: #d8e4ef;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.15rem;
+}
+
+.discover-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.discover-detail-actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.discover-like-button {
+    border-color: rgba(52, 211, 153, 0.32);
+    background: rgba(6, 78, 59, 0.27);
+    color: #b7f7db;
+}
+
+.discover-like-button:hover,
+.discover-like-button.is-liked {
+    border-color: rgba(110, 231, 183, 0.58);
+    background: rgba(6, 95, 70, 0.48);
+    color: #effff9;
+}
+
+[data-discover-action] button:disabled {
+    cursor: wait;
+    opacity: 0.62;
+    transform: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .discover-toolbar-core,
+    .discover-card .link-card-surface,
+    .discover-detail-core {
+        background: #17243a;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+@media (max-width: 980px) {
+    .discover-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .discover-search-field {
+        grid-column: 1 / -1;
+    }
+
+    .discover-detail-core {
+        grid-template-columns: 1fr;
+    }
+
+    .discover-detail-media {
+        min-height: 330px;
+        border-right: 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .discover-detail-media img {
+        min-height: 330px;
+        aspect-ratio: 16 / 9;
+    }
 }
 
 @media (max-width: 640px) {
@@ -47,5 +381,64 @@
 
     .discover-scope {
         width: fit-content;
+    }
+
+    .discover-toolbar-core {
+        padding: 12px;
+    }
+
+    .discover-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .discover-search-field {
+        grid-column: auto;
+    }
+
+    .discover-toolbar-actions,
+    .discover-toolbar-actions .link-button {
+        width: 100%;
+    }
+
+    .discover-card .link-card-body {
+        min-height: 250px;
+    }
+
+    .discover-detail-shell {
+        border-radius: 15px;
+    }
+
+    .discover-detail-core {
+        border-radius: 10px;
+    }
+
+    .discover-detail-media,
+    .discover-detail-media img {
+        min-height: 230px;
+    }
+
+    .discover-detail-content {
+        padding: 22px 18px;
+    }
+
+    .discover-detail-actions,
+    .discover-detail-actions form,
+    .discover-detail-actions .link-button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .discover-primary-button,
+    .discover-card,
+    .discover-title-link,
+    .discover-like-button {
+        transition: none;
+    }
+
+    .discover-card:hover,
+    .discover-card:focus-within,
+    .discover-primary-button:hover {
+        transform: none;
     }
 }
