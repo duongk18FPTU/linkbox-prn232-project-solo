@@ -46,6 +46,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<ISharedBoxService, SharedBoxService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IBookmarkletService, BookmarkletService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // CORS Setup for Razor Pages Client

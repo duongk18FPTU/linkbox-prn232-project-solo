@@ -1,13 +1,13 @@
 @page
 @model LoginModel
 @{
-    ViewData["Title"] = "Sign In — LinkBox";
+    ViewData["Title"] = "Sign In - LinkBox";
     Layout = "_AuthLayout";
 }
 
 <div class="auth-card">
     <div class="auth-logo">
-        <span class="logo-icon">⬡</span>
+        <span class="logo-icon" aria-hidden="true">LB</span>
         <span class="logo-text">LinkBox</span>
     </div>
 
@@ -15,7 +15,10 @@
     <p class="auth-subtitle">Sign in to your LinkBox account to continue</p>
 
     <!-- Social Google Login -->
-    <a href="/Auth/GoogleLogin" class="btn-social btn-google" id="google-login-btn">
+    <a asp-page="/Auth/GoogleLogin"
+       asp-route-returnUrl="@Model.ReturnUrl"
+       class="btn-social btn-google"
+       id="google-login-btn">
         <svg class="google-icon" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -32,19 +35,20 @@
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert-error" role="alert">
-            <span>⚠</span> @Model.ErrorMessage
+            @Model.ErrorMessage
         </div>
     }
 
     @if (TempData["SuccessMessage"] != null)
     {
         <div class="alert-success" role="alert">
-            <span>✓</span> @TempData["SuccessMessage"]
+            @TempData["SuccessMessage"]
         </div>
     }
 
     <form method="post" id="login-form" novalidate>
         @Html.AntiForgeryToken()
+        <input asp-for="ReturnUrl" type="hidden" />
 
         <div class="form-group">
             <label for="username" class="form-label">Username or Email</label>
@@ -85,11 +89,6 @@
 
         <button type="submit" id="submit-btn" class="btn-primary">
             <span class="btn-text">Sign in</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-                <polyline points="10 17 15 12 10 7"></polyline>
-                <line x1="15" y1="12" x2="3" y2="12"></line>
-            </svg>
         </button>
     </form>
 

@@ -27,24 +27,33 @@ public class LoginModel : PageModel
 
     public string? ErrorMessage { get; set; }
 
+    [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
 
-    public IActionResult OnGet(string? returnUrl = null)
+    public IActionResult OnGet()
     {
         ErrorMessage = TempData["ErrorMessage"] as string;
         TempData.Remove("ErrorMessage");
+        ReturnUrl = SanitizeReturnUrl(ReturnUrl);
 
         if (User.Identity?.IsAuthenticated == true)
         {
+            if (ReturnUrl is not null)
+            {
+                return Redirect(ReturnUrl);
+            }
+
             return RedirectToPage("/Index");
         }
-        ReturnUrl = returnUrl;
+
         ModelState.Clear();
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
+    public async Task<IActionResult> OnPostAsync()
     {
+        ReturnUrl = SanitizeReturnUrl(ReturnUrl);
+
         if (string.IsNullOrWhiteSpace(Username))
             ModelState.AddModelError("Username", "Username or email is required.");
 
@@ -73,11 +82,36 @@ public class LoginModel : PageModel
         await AuthApiService.SignInWithCookieAsync(HttpContext, authResponse, RememberMe);
         TempData.Remove("ErrorMessage");
 
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        if (ReturnUrl is not null)
         {
-            return Redirect(returnUrl);
+            return Redirect(ReturnUrl);
         }
 
         return RedirectToPage("/Index");
+    }
+
+    private static string? SanitizeReturnUrl(string? returnUrl)
+    {
+        if (string.IsNullOrWhiteSpace(returnUrl))
+        {
+            return null;
+        }
+
+        var value = returnUrl.Trim();
+        if (value[0] == '/'
+            && (value.Length == 1 || (value[1] != '/' && value[1] != '\\')))
+        {
+            return value;
+        }
+
+        if (value.Length > 1
+            && value[0] == '~'
+            && value[1] == '/'
+            && (value.Length == 2 || (value[2] != '/' && value[2] != '\\')))
+        {
+            return value;
+        }
+
+        return null;
     }
 }

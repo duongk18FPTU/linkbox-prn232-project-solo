@@ -30,11 +30,39 @@ public class LoginPageTests
             TempData = tempData
         };
 
-        var result = model.OnGet("/MyLinks");
+        model.ReturnUrl = "/MyLinks";
+
+        var result = model.OnGet();
 
         Assert.IsType<PageResult>(result);
         Assert.Equal(sessionError, model.ErrorMessage);
         Assert.Equal("/MyLinks", model.ReturnUrl);
         Assert.False(model.TempData.ContainsKey("ErrorMessage"));
+    }
+
+    [Theory]
+    [InlineData("https://malicious.example/steal")]
+    [InlineData("//malicious.example/steal")]
+    [InlineData("/\\malicious.example/steal")]
+    public void OnGet_RejectsExternalReturnUrl(string returnUrl)
+    {
+        var httpContext = new DefaultHttpContext();
+        var model = new LoginModel(
+            new AuthApiService(Substitute.For<IHttpClientFactory>()))
+        {
+            ReturnUrl = returnUrl,
+            PageContext = new PageContext
+            {
+                HttpContext = httpContext
+            },
+            TempData = new TempDataDictionary(
+                httpContext,
+                Substitute.For<ITempDataProvider>())
+        };
+
+        var result = model.OnGet();
+
+        Assert.IsType<PageResult>(result);
+        Assert.Null(model.ReturnUrl);
     }
 }
