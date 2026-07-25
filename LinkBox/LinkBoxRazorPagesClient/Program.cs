@@ -44,6 +44,7 @@ builder.Services.AddScoped<CategoryApiService>();
 builder.Services.AddScoped<LinkApiService>();
 builder.Services.AddScoped<DiscoverApiService>();
 builder.Services.AddScoped<EmbedApiService>();
+builder.Services.AddScoped<SharedBoxApiService>();
 
 // HttpContextAccessor for accessing current user in services
 builder.Services.AddHttpContextAccessor();

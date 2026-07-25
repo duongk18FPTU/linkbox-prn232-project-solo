@@ -35,6 +35,13 @@
                        id="categories-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Categories") ? "active" : null)"
                        aria-current="@(currentPath.StartsWithSegments("/Categories") ? "page" : null)">Categories</a>
+                    <a href="/SharedBoxes"
+                       id="shared-boxes-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/SharedBoxes") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/SharedBoxes") ? "page" : null)">
+                        <span class="nav-label-long">Shared Boxes</span>
+                        <span class="nav-label-short">Boxes</span>
+                    </a>
                     <a href="/Discover"
                        id="discover-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Discover") ? "active" : null)"

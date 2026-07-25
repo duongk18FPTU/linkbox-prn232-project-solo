@@ -1,5 +1,8 @@
+using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.SharedBox;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.Repositories.Interfaces;
+using LinkBox.Services.Exceptions;
 using LinkBox.Services.Interfaces;
 
 namespace LinkBox.Services.Implementations;
@@ -20,104 +23,377 @@ public class SharedBoxService : ISharedBoxService
         _linkRepository = linkRepository;
     }
 
-    public async Task<List<SharedBox>> GetUserSharedBoxesAsync(int userId)
+    public async Task<PagedResponse<SharedBoxSummaryDto>> GetUserSharedBoxesAsync(
+        int userId,
+        SharedBoxFilterDto filter,
+        CancellationToken cancellationToken = default)
     {
-        return await _sharedBoxRepository.GetByMemberUserIdAsync(userId);
+        filter.Scope = NormalizeScope(filter.Scope);
+        var page = await _sharedBoxRepository.GetAccessiblePageAsync(
+            userId,
+            filter,
+            cancellationToken);
+
+        return new PagedResponse<SharedBoxSummaryDto>(
+            page.Items.Select(box => MapToSummary(box, userId)).ToList(),
+            page.TotalCount,
+            page.PageIndex,
+            page.PageSize);
     }
 
-    public async Task<SharedBox?> GetSharedBoxByIdAsync(int id, int userId)
+    public async Task<SharedBoxDetailDto> GetSharedBoxByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var box = await _sharedBoxRepository.GetByIdWithDetailsAsync(id);
-        if (box == null) return null;
+        var box = await GetAccessibleBoxOrThrowAsync(
+            id,
+            userId,
+            cancellationToken);
+        return MapToDetail(box, userId);
+    }
 
-        // Check if user is owner or member
-        if (box.OwnerId != userId && !box.Members.Any(m => m.UserId == userId))
+    public async Task<SharedBoxDetailDto> CreateSharedBoxAsync(
+        SharedBoxCreateDto dto,
+        int ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = new SharedBox
+        {
+            Name = NormalizeName(dto.Name),
+            Description = NormalizeDescription(dto.Description),
+            OwnerId = ownerId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var created = await _sharedBoxRepository.CreateAsync(box, cancellationToken);
+        var details = await _sharedBoxRepository.GetOwnedByIdWithDetailsAsync(
+            created.Id,
+            ownerId,
+            cancellationToken);
+
+        return MapToDetail(details ?? created, ownerId);
+    }
+
+    public async Task<SharedBoxDetailDto> UpdateSharedBoxAsync(
+        int id,
+        SharedBoxUpdateDto dto,
+        int ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetOwnedBoxOrThrowAsync(id, ownerId, cancellationToken);
+        box.Name = NormalizeName(dto.Name);
+        box.Description = NormalizeDescription(dto.Description);
+        box.UpdatedAt = DateTime.UtcNow;
+
+        await _sharedBoxRepository.UpdateAsync(box, cancellationToken);
+        return MapToDetail(box, ownerId);
+    }
+
+    public async Task DeleteSharedBoxAsync(
+        int id,
+        int ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetOwnedBoxOrThrowAsync(id, ownerId, cancellationToken);
+        await _sharedBoxRepository.DeleteAsync(box, cancellationToken);
+    }
+
+    public async Task<SharedBoxMemberDto> InviteMemberAsync(
+        int sharedBoxId,
+        SharedBoxInviteDto dto,
+        int ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetOwnedBoxOrThrowAsync(
+            sharedBoxId,
+            ownerId,
+            cancellationToken);
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var memberUser = await _userRepository.GetByEmailAsync(normalizedEmail)
+            ?? throw new NotFoundException(
+                "A registered account with that email was not found.");
+
+        if (memberUser.Id == ownerId)
+        {
+            throw new BadRequestException(
+                "You cannot invite yourself to your own shared box.");
+        }
+
+        if (box.Members.Any(member => member.UserId == memberUser.Id))
+        {
+            throw new BadRequestException("This user is already a member.");
+        }
+
+        var added = await _sharedBoxRepository.AddMemberIfMissingAsync(
+            sharedBoxId,
+            memberUser.Id,
+            cancellationToken);
+        if (!added)
+        {
+            throw new BadRequestException("This user is already a member.");
+        }
+
+        var refreshed = await GetOwnedBoxOrThrowAsync(
+            sharedBoxId,
+            ownerId,
+            cancellationToken);
+        var member = refreshed.Members.First(item => item.UserId == memberUser.Id);
+        return MapToMember(member);
+    }
+
+    public async Task RemoveMemberAsync(
+        int sharedBoxId,
+        int memberUserId,
+        int ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetOwnedBoxOrThrowAsync(
+            sharedBoxId,
+            ownerId,
+            cancellationToken);
+        if (!box.Members.Any(member => member.UserId == memberUserId))
+        {
+            throw new NotFoundException("Shared box member was not found.");
+        }
+
+        var removed = await _sharedBoxRepository.RemoveMemberAsync(
+            sharedBoxId,
+            memberUserId,
+            cancellationToken);
+        if (!removed)
+        {
+            throw new NotFoundException("Shared box member was not found.");
+        }
+    }
+
+    public async Task LeaveSharedBoxAsync(
+        int sharedBoxId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetAccessibleBoxOrThrowAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+        if (box.OwnerId == userId)
+        {
+            throw new BadRequestException(
+                "The owner cannot leave the shared box. Delete it or transfer ownership first.");
+        }
+
+        var removed = await _sharedBoxRepository.RemoveMemberAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+        if (!removed)
+        {
+            throw new NotFoundException("Shared box membership was not found.");
+        }
+    }
+
+    public async Task<SharedBoxLinkDto> AddLinkAsync(
+        int sharedBoxId,
+        SharedBoxAddLinkDto dto,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetAccessibleBoxOrThrowAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+        if (box.SharedBoxLinks.Any(item => item.LinkId == dto.LinkId))
+        {
+            throw new BadRequestException("This link is already in the shared box.");
+        }
+
+        _ = await _linkRepository.GetOwnedByIdWithDetailsAsync(
+                dto.LinkId,
+                userId,
+                cancellationToken)
+            ?? throw new NotFoundException("Link was not found in your library.");
+
+        var added = await _sharedBoxRepository.AddLinkIfMissingAsync(
+            sharedBoxId,
+            dto.LinkId,
+            userId,
+            cancellationToken);
+        if (!added)
+        {
+            throw new BadRequestException("This link is already in the shared box.");
+        }
+
+        var refreshed = await GetAccessibleBoxOrThrowAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+        var sharedLink = refreshed.SharedBoxLinks.First(
+            item => item.LinkId == dto.LinkId);
+
+        return MapToLink(sharedLink, refreshed.OwnerId == userId, userId);
+    }
+
+    public async Task RemoveLinkAsync(
+        int sharedBoxId,
+        int linkId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var box = await GetAccessibleBoxOrThrowAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+        var sharedLink = box.SharedBoxLinks.FirstOrDefault(
+            item => item.LinkId == linkId)
+            ?? throw new NotFoundException("Shared box link was not found.");
+
+        if (box.OwnerId != userId && sharedLink.AddedByUserId != userId)
+        {
+            throw new ForbiddenException(
+                "Members can only remove links they contributed.");
+        }
+
+        var removed = await _sharedBoxRepository.RemoveLinkAsync(
+            sharedBoxId,
+            linkId,
+            cancellationToken);
+        if (!removed)
+        {
+            throw new NotFoundException("Shared box link was not found.");
+        }
+    }
+
+    private async Task<SharedBox> GetAccessibleBoxOrThrowAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        return await _sharedBoxRepository.GetAccessibleByIdWithDetailsAsync(
+                id,
+                userId,
+                cancellationToken)
+            ?? throw new NotFoundException("Shared box was not found.");
+    }
+
+    private async Task<SharedBox> GetOwnedBoxOrThrowAsync(
+        int id,
+        int ownerId,
+        CancellationToken cancellationToken)
+    {
+        return await _sharedBoxRepository.GetOwnedByIdWithDetailsAsync(
+                id,
+                ownerId,
+                cancellationToken)
+            ?? throw new NotFoundException("Shared box was not found.");
+    }
+
+    private static string NormalizeScope(string? scope)
+    {
+        var normalized = scope?.Trim().ToLowerInvariant() ?? "all";
+        if (normalized is not ("all" or "owned" or "joined"))
+        {
+            throw new BadRequestException("Scope must be all, owned, or joined.");
+        }
+
+        return normalized;
+    }
+
+    private static string NormalizeName(string name)
+    {
+        var normalized = name.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            throw new BadRequestException("Shared box name is required.");
+        }
+
+        if (normalized.Length > 200)
+        {
+            throw new BadRequestException(
+                "Shared box name must not exceed 200 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string? NormalizeDescription(string? description)
+    {
+        var normalized = description?.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
         {
             return null;
         }
 
-        return box;
+        if (normalized.Length > 500)
+        {
+            throw new BadRequestException(
+                "Description must not exceed 500 characters.");
+        }
+
+        return normalized;
     }
 
-    public async Task<SharedBox> CreateSharedBoxAsync(string name, string? description, int ownerId)
+    private static SharedBoxSummaryDto MapToSummary(SharedBox box, int userId) => new()
     {
-        var box = new SharedBox
+        Id = box.Id,
+        Name = box.Name,
+        Description = box.Description,
+        OwnerId = box.OwnerId,
+        OwnerUsername = box.Owner.Username,
+        IsOwner = box.OwnerId == userId,
+        CollaboratorCount = box.Members.Count + 1,
+        LinkCount = box.SharedBoxLinks.Count,
+        CreatedAt = box.CreatedAt,
+        UpdatedAt = box.UpdatedAt
+    };
+
+    private static SharedBoxDetailDto MapToDetail(SharedBox box, int userId)
+    {
+        var isOwner = box.OwnerId == userId;
+        return new SharedBoxDetailDto
         {
-            Name = name,
-            Description = description,
-            OwnerId = ownerId
+            Id = box.Id,
+            Name = box.Name,
+            Description = box.Description,
+            OwnerId = box.OwnerId,
+            OwnerUsername = box.Owner?.Username ?? string.Empty,
+            OwnerEmail = box.Owner?.Email ?? string.Empty,
+            IsOwner = isOwner,
+            CreatedAt = box.CreatedAt,
+            UpdatedAt = box.UpdatedAt,
+            Members = box.Members
+                .OrderBy(member => member.User.Username)
+                .Select(MapToMember)
+                .ToList(),
+            Links = box.SharedBoxLinks
+                .OrderByDescending(item => item.AddedAt)
+                .Select(item => MapToLink(item, isOwner, userId))
+                .ToList()
         };
-        return await _sharedBoxRepository.CreateAsync(box);
     }
 
-    public async Task<bool> AddMemberAsync(int sharedBoxId, string memberEmail, int ownerId)
+    private static SharedBoxMemberDto MapToMember(SharedBoxMember member) => new()
     {
-        var box = await _sharedBoxRepository.GetByIdWithDetailsAsync(sharedBoxId);
-        if (box == null || box.OwnerId != ownerId) return false;
+        UserId = member.UserId,
+        Username = member.User.Username,
+        Email = member.User.Email,
+        JoinedAt = member.JoinedAt
+    };
 
-        var memberUser = await _userRepository.GetByEmailAsync(memberEmail);
-        if (memberUser == null) return false;
-
-        // Check if already a member
-        if (box.Members.Any(m => m.UserId == memberUser.Id)) return true;
-
-        box.Members.Add(new SharedBoxMember
+    private static SharedBoxLinkDto MapToLink(
+        SharedBoxLink item,
+        bool isOwner,
+        int userId) => new()
         {
-            SharedBoxId = sharedBoxId,
-            UserId = memberUser.Id
-        });
-
-        await _sharedBoxRepository.UpdateAsync(box);
-        return true;
-    }
-
-    public async Task<bool> AddLinkAsync(int sharedBoxId, string url, string title, string? note, int userId)
-    {
-        var box = await _sharedBoxRepository.GetByIdWithDetailsAsync(sharedBoxId);
-        if (box == null) return false;
-
-        // Check permission
-        if (box.OwnerId != userId && !box.Members.Any(m => m.UserId == userId)) return false;
-
-        // Verify if link already exists in box
-        if (box.SharedBoxLinks.Any(sbl => sbl.Link.Url == url)) return true;
-
-        // Create standalone link first
-        var link = new Link
-        {
-            Url = url,
-            Title = title,
-            Note = note,
-            UserId = userId,
-            Visibility = LinkBox.BusinessObjects.Enums.Visibility.Private
+            LinkId = item.LinkId,
+            Url = item.Link.Url,
+            Title = item.Link.Title,
+            Note = item.Link.Note,
+            Platform = item.Link.Platform,
+            PlatformName = item.Link.Platform.ToString(),
+            ThumbnailUrl = item.Link.ThumbnailUrl,
+            AddedByUserId = item.AddedByUserId,
+            AddedByUsername = item.AddedByUser.Username,
+            AddedAt = item.AddedAt,
+            CanRemove = isOwner || item.AddedByUserId == userId
         };
-
-        var createdLink = await _linkRepository.CreateAsync(link);
-
-        box.SharedBoxLinks.Add(new SharedBoxLink
-        {
-            SharedBoxId = sharedBoxId,
-            LinkId = createdLink.Id,
-            AddedByUserId = userId
-        });
-
-        await _sharedBoxRepository.UpdateAsync(box);
-        return true;
-    }
-
-    public async Task<bool> RemoveLinkAsync(int sharedBoxId, int linkId, int userId)
-    {
-        var box = await _sharedBoxRepository.GetByIdWithDetailsAsync(sharedBoxId);
-        if (box == null) return false;
-
-        // Check permission: Owner or the one who added the link
-        var linkToRemove = box.SharedBoxLinks.FirstOrDefault(sbl => sbl.LinkId == linkId);
-        if (linkToRemove == null) return false;
-
-        if (box.OwnerId != userId && linkToRemove.AddedByUserId != userId) return false;
-
-        box.SharedBoxLinks.Remove(linkToRemove);
-        await _sharedBoxRepository.UpdateAsync(box);
-        return true;
-    }
 }
