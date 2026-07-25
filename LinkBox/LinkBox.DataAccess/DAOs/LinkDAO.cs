@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.Discover;
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
@@ -43,6 +44,21 @@ public class LinkDAO : GenericDAO<Link>
             .Include(l => l.LinkTags).ThenInclude(lt => lt.Tag)
             .Include(l => l.Likes)
             .FirstOrDefaultAsync(l => l.Id == id);
+    }
+
+    public async Task<Link?> GetPublicByIdWithDetailsAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .AsNoTracking()
+            .Include(l => l.User)
+            .Include(l => l.LinkTags).ThenInclude(lt => lt.Tag)
+            .Include(l => l.Likes)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(
+                l => l.Id == id && l.Visibility == Visibility.Public,
+                cancellationToken);
     }
 
     public async Task<Link?> GetOwnedByIdWithDetailsAsync(
@@ -163,6 +179,54 @@ public class LinkDAO : GenericDAO<Link>
         return new PagedResponse<Link>(items, totalCount, filter.PageIndex, filter.PageSize);
     }
 
+    public async Task<PagedResponse<Link>> GetPublicPageAsync(
+        DiscoverFilterDto filter,
+        CancellationToken cancellationToken = default)
+    {
+        var query = DbSet
+            .AsNoTracking()
+            .Where(l => l.Visibility == Visibility.Public);
+
+        var keyword = filter.SearchKeyword?.Trim();
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            query = query.Where(l =>
+                l.Title.Contains(keyword)
+                || l.Url.Contains(keyword)
+                || (l.Note != null && l.Note.Contains(keyword))
+                || l.User.Username.Contains(keyword));
+        }
+
+        var tag = filter.Tag?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            query = query.Where(l => l.LinkTags.Any(lt => lt.Tag.Name == tag));
+        }
+
+        if (filter.Platform.HasValue)
+        {
+            query = query.Where(l => l.Platform == filter.Platform.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        query = ApplyDiscoverSort(query, filter.SortBy);
+
+        var items = await query
+            .Include(l => l.User)
+            .Include(l => l.LinkTags).ThenInclude(lt => lt.Tag)
+            .Include(l => l.Likes)
+            .AsSplitQuery()
+            .Skip((filter.PageIndex - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResponse<Link>(
+            items,
+            totalCount,
+            filter.PageIndex,
+            filter.PageSize);
+    }
+
     public async Task<List<Link>> SearchAsync(int userId, string? keyword, int? categoryId, Platform? platform)
     {
         var query = DbSet
@@ -208,6 +272,29 @@ public class LinkDAO : GenericDAO<Link>
             _ => isDescending
                 ? query.OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)
                 : query.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id)
+        };
+    }
+
+    private static IQueryable<Link> ApplyDiscoverSort(
+        IQueryable<Link> query,
+        string? sortBy)
+    {
+        return sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "oldest" => query
+                .OrderBy(l => l.CreatedAt)
+                .ThenBy(l => l.Id),
+            "popular" => query
+                .OrderByDescending(l => l.Likes.Count)
+                .ThenByDescending(l => l.CreatedAt)
+                .ThenByDescending(l => l.Id),
+            "title" => query
+                .OrderBy(l => l.Title)
+                .ThenByDescending(l => l.CreatedAt)
+                .ThenByDescending(l => l.Id),
+            _ => query
+                .OrderByDescending(l => l.CreatedAt)
+                .ThenByDescending(l => l.Id)
         };
     }
 }

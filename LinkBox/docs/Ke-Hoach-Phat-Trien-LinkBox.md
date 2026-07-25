@@ -121,14 +121,14 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 7 - Quyền riêng tư và trang Discover
 
-- [ ] Hoàn thiện chuyển đổi Visibility Private/Public của link bởi owner.
-- [ ] Tạo API Discover chỉ trả link Public, có pagination/search/filter/sort.
-- [ ] Tạo trang Discover và trang chi tiết link Public.
-- [ ] Tạo Like/Unlike idempotent; mỗi user chỉ có một Like trên một Link.
-- [ ] Hiển thị like count và trạng thái đã like.
-- [ ] Tạo Clone: sao chép URL, title, note được phép, platform/thumbnail và tag về kho cá nhân của user hiện tại.
-- [ ] Link clone mặc định là Private và không dùng chung entity với link nguồn.
-- [ ] Kiểm thử không rò rỉ link Private và xử lý link nguồn đổi về Private/bị xóa.
+- [x] Hoàn thiện chuyển đổi Visibility Private/Public của link bởi owner.
+- [x] Tạo API Discover chỉ trả link Public, có pagination/search/filter/sort.
+- [x] Tạo trang Discover và trang chi tiết link Public.
+- [x] Tạo Like/Unlike idempotent; mỗi user chỉ có một Like trên một Link.
+- [x] Hiển thị like count và trạng thái đã like.
+- [x] Tạo Clone: sao chép URL, title, note được phép, platform/thumbnail và tag về kho cá nhân của user hiện tại.
+- [x] Link clone mặc định là Private và không dùng chung entity với link nguồn.
+- [x] Kiểm thử không rò rỉ link Private và xử lý link nguồn đổi về Private/bị xóa.
 
 ### Giai đoạn 8 - Collaborative Shared Boxes
 
@@ -202,7 +202,7 @@ dotnet build .\LinkBox.sln
 - [x] M1 - Database Ready: migration và database có thể tạo lại từ đầu bằng một lệnh.
 - [x] M2 - Authentication Ready: hai tài khoản đăng nhập và không đọc dữ liệu riêng của nhau.
 - [ ] M3 - Core MVP: người dùng lưu, phân loại, tìm kiếm và xem nhanh link cá nhân.
-- [ ] M4 - Community Ready: Public/Private, Discover, Like và Clone đúng quyền.
+- [x] M4 - Community Ready: Public/Private, Discover, Like và Clone đúng quyền.
 - [ ] M5 - Collaboration Ready: Shared Box và mọi thao tác owner/member đúng ma trận quyền.
 - [ ] M6 - Submission Ready: Dashboard, Bookmarklet, test, tài liệu và bản deploy hoạt động.
 

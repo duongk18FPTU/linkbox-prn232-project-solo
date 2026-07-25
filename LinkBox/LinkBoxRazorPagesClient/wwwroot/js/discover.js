@@ -10,15 +10,33 @@
     const skeleton = document.getElementById('discover-skeleton');
     const content = document.getElementById('discover-content');
 
+    const showLoadingState = () => {
+        results?.setAttribute('aria-busy', 'true');
+        if (skeleton) {
+            skeleton.hidden = false;
+        }
+        if (content) {
+            content.hidden = true;
+        }
+    };
+
+    document.getElementById('discover-filter-form')
+        ?.addEventListener('submit', showLoadingState);
+
     document.querySelectorAll('[data-discover-page]').forEach((link) => {
-        link.addEventListener('click', () => {
-            results?.setAttribute('aria-busy', 'true');
-            if (skeleton) {
-                skeleton.hidden = false;
+        link.addEventListener('click', showLoadingState);
+    });
+
+    document.querySelectorAll('[data-discover-action]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('button[type="submit"]');
+            if (!button) {
+                return;
             }
-            if (content) {
-                content.hidden = true;
-            }
+
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.textContent = button.dataset.submitLabel ?? 'Working';
         });
     });
 })();

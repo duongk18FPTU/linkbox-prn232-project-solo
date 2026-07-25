@@ -63,6 +63,19 @@ public class LinkApiService
             cancellationToken);
     }
 
+    public Task<(LinkDetailDto? Data, bool IsUnauthorized, string? Error)> UpdateVisibilityAsync(
+        int id,
+        LinkVisibilityUpdateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        return SendAsync<LinkDetailDto>(
+            client => client.PatchAsJsonAsync(
+                $"api/link/{id}/visibility",
+                dto,
+                cancellationToken),
+            cancellationToken);
+    }
+
     public async Task<(bool Success, bool IsUnauthorized, string? Error)> DeleteLinkAsync(
         int id,
         CancellationToken cancellationToken = default)

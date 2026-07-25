@@ -1,0 +1,130 @@
+@page "/Discover/{id:int}"
+@model LinkBoxRazorPagesClient.Pages.Discover.DetailsModel
+@{
+    ViewData["Title"] = Model.PublicLink?.Title ?? "Public link";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/links.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/discover.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/embed-quick-view.css" asp-append-version="true" />
+}
+
+<nav class="discover-back-nav" aria-label="Back to Discover">
+    <a asp-page="/Discover/Index">Back to Discover</a>
+</nav>
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="link-alert link-alert-success" role="status">@Model.SuccessMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="link-alert link-alert-error" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.LoadError) || Model.PublicLink is null)
+{
+    <section class="links-state links-state-error" role="alert">
+        <h1>Public link unavailable</h1>
+        <p>@(Model.LoadError ?? "We could not load this public link.")</p>
+        <a class="link-button link-button-secondary" asp-page="/Discover/Index">Browse Discover</a>
+    </section>
+}
+else
+{
+    var link = Model.PublicLink;
+    <article class="discover-detail-shell">
+        <div class="discover-detail-core">
+            <div class="discover-detail-media">
+                <div class="link-media-fallback" aria-hidden="true">
+                    <span>@DetailsModel.GetPlatformMark(link.PlatformName)</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(link.ThumbnailUrl))
+                {
+                    <img src="@link.ThumbnailUrl"
+                         alt="Thumbnail for @link.Title"
+                         width="960"
+                         height="540"
+                         data-link-thumbnail />
+                }
+            </div>
+
+            <div class="discover-detail-content">
+                <div class="discover-detail-meta">
+                    <span>@link.PlatformName</span>
+                    <span>Shared by <strong>@link.OwnerUsername</strong></span>
+                    <time datetime="@link.CreatedAt.ToString("O")">@link.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time>
+                </div>
+
+                <h1>@link.Title</h1>
+
+                <a class="discover-detail-host"
+                   href="@link.Url"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   title="@link.Url">@DetailsModel.GetDisplayHost(link.Url)</a>
+
+                @if (!string.IsNullOrWhiteSpace(link.Note))
+                {
+                    <p class="discover-detail-note">@link.Note</p>
+                }
+
+                @if (link.Tags.Count > 0)
+                {
+                    <div class="link-taxonomy discover-detail-tags" aria-label="Tags">
+                        @foreach (var tag in link.Tags)
+                        {
+                            <span class="tag-pill">#@tag</span>
+                        }
+                    </div>
+                }
+
+                <div class="discover-detail-stats">
+                    <strong>@link.LikeCount</strong>
+                    <span>@(link.LikeCount == 1 ? "community like" : "community likes")</span>
+                </div>
+
+                <div class="discover-detail-actions">
+                    <button class="link-button link-button-secondary"
+                            type="button"
+                            data-embed-trigger
+                            data-embed-id="@link.Id"
+                            data-embed-title="@link.Title">Quick view</button>
+
+                    <a class="link-button link-button-secondary"
+                       href="@link.Url"
+                       target="_blank"
+                       rel="noopener noreferrer">Open original</a>
+
+                    <form method="post"
+                          asp-page-handler="@(link.IsLikedByCurrentUser ? "Unlike" : "Like")"
+                          data-discover-action>
+                        <input type="hidden" name="id" value="@link.Id" />
+                        <button class="link-button discover-like-button @(link.IsLikedByCurrentUser ? "is-liked" : null)"
+                                type="submit"
+                                aria-pressed="@link.IsLikedByCurrentUser.ToString().ToLowerInvariant()"
+                                data-submit-label="Saving">
+                            @(link.IsLikedByCurrentUser ? "Unlike" : "Like")
+                        </button>
+                    </form>
+
+                    <form method="post" asp-page-handler="Clone" data-discover-action>
+                        <input type="hidden" name="id" value="@link.Id" />
+                        <button class="link-button discover-primary-button"
+                                type="submit"
+                                data-submit-label="Copying">Copy to My Links</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </article>
+}
+
+<partial name="_EmbedQuickView" />
+
+@section Scripts {
+    <script src="~/js/discover.js" asp-append-version="true"></script>
+    <script src="~/js/embed-quick-view.js" asp-append-version="true"></script>
+}
