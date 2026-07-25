@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LinkBox.DataAccess\LinkBox.DataAccess.csproj" />
     <ProjectReference Include="..\LinkBox.BusinessObjects\LinkBox.BusinessObjects.csproj" />
+    <ProjectReference Include="..\LinkBoxRazorPagesClient\LinkBoxRazorPagesClient.csproj" />
     <ProjectReference Include="..\LinkBoxWebAPI\LinkBoxWebAPI.csproj" />
     <ProjectReference Include="..\LinkBox.Services\LinkBox.Services.csproj" />
   </ItemGroup>

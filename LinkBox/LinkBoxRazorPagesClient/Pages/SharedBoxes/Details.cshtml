@@ -1,0 +1,402 @@
+@page "/SharedBoxes/{id:int}"
+@model LinkBoxRazorPagesClient.Pages.SharedBoxes.DetailsModel
+@{
+    ViewData["Title"] = Model.SharedBox?.Name ?? "Shared Box";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/shared-boxes.css" asp-append-version="true" />
+}
+
+<div class="shared-page">
+    <a class="shared-back-link" asp-page="Index">Back to Shared Boxes</a>
+
+    @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+    {
+        <div class="shared-alert shared-alert-success" role="status">@Model.SuccessMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="shared-alert shared-alert-error" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <div class="shared-loading" data-shared-loading hidden role="status" aria-live="polite">
+        <div class="shared-loading-line shared-loading-line-wide"></div>
+        <div class="shared-loading-line"></div>
+        <div class="shared-loading-line shared-loading-line-short"></div>
+        <span>Updating shared box</span>
+    </div>
+
+    @if (Model.SharedBox is null)
+    {
+        <div class="shared-empty hardware-shell shared-detail-error" role="alert">
+            <div class="hardware-core shared-empty-core">
+                <span class="shared-mark" aria-hidden="true">SB</span>
+                <h1>Shared box unavailable</h1>
+                <p>@(Model.LoadError ?? "We could not load this shared box.")</p>
+                <a class="shared-button shared-button-primary" asp-page="Index">
+                    View accessible boxes
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        var box = Model.SharedBox;
+        <div data-shared-content>
+            <header class="shared-detail-header">
+                <div>
+                    <div class="shared-detail-meta">
+                        <span class="shared-role-badge @(box.IsOwner ? "is-owner" : "is-member")">
+                            @(box.IsOwner ? "Owner access" : "Member access")
+                        </span>
+                        <span>Created @box.CreatedAt.ToString("MMM d, yyyy")</span>
+                    </div>
+                    <h1>@box.Name</h1>
+                    <p class="@(string.IsNullOrWhiteSpace(box.Description) ? "is-muted" : null)">
+                        @(string.IsNullOrWhiteSpace(box.Description)
+                            ? "No description has been added."
+                            : box.Description)
+                    </p>
+                </div>
+                <dl class="shared-detail-stats">
+                    <div>
+                        <dt>Links</dt>
+                        <dd>@box.Links.Count</dd>
+                    </div>
+                    <div>
+                        <dt>People</dt>
+                        <dd>@(box.Members.Count + 1)</dd>
+                    </div>
+                </dl>
+            </header>
+
+            <div class="shared-detail-layout">
+                <main class="shared-links-column">
+                    <section class="shared-add-link-shell hardware-shell" aria-labelledby="add-link-heading">
+                        <div class="shared-add-link-panel hardware-core">
+                            <div>
+                                <span class="shared-panel-label">Contribute</span>
+                                <h2 id="add-link-heading">Add from My Links</h2>
+                                <p>Only links from your own library can be added.</p>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.LibraryError))
+                            {
+                                <div class="shared-inline-error" role="alert">@Model.LibraryError</div>
+                            }
+
+                            <form method="post"
+                                  asp-page-handler="AddLink"
+                                  asp-route-id="@box.Id"
+                                  class="shared-add-link-form"
+                                  data-shared-form>
+                                @Html.AntiForgeryToken()
+                                <div class="shared-field">
+                                    <label asp-for="AddLinkInput.LinkId">Personal link</label>
+                                    <select asp-for="AddLinkInput.LinkId"
+                                            disabled="@(Model.AvailableLinks.Count == 0 || !string.IsNullOrWhiteSpace(Model.LibraryError) ? "disabled" : null)">
+                                        <option value="">Select a link</option>
+                                        @foreach (var link in Model.AvailableLinks)
+                                        {
+                                            <option value="@link.Id">@link.Title</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="AddLinkInput.LinkId" class="shared-field-error"></span>
+                                    @if (Model.AvailableLinks.Count == 0
+                                         && string.IsNullOrWhiteSpace(Model.LibraryError))
+                                    {
+                                        <span class="shared-field-note">
+                                            Every available personal link is already in this box.
+                                        </span>
+                                    }
+                                </div>
+                                <button class="shared-button shared-button-primary"
+                                        type="submit"
+                                        disabled="@(Model.AvailableLinks.Count == 0 || !string.IsNullOrWhiteSpace(Model.LibraryError) ? "disabled" : null)"
+                                        data-submitting-label="Adding">
+                                    Add link
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="shared-links-section" aria-labelledby="shared-links-heading">
+                        <div class="shared-section-heading">
+                            <div>
+                                <h2 id="shared-links-heading">Links in this box</h2>
+                                <p>Removing an item here never deletes the personal link.</p>
+                            </div>
+                            <span>@box.Links.Count items</span>
+                        </div>
+
+                        @if (box.Links.Count == 0)
+                        {
+                            <div class="shared-empty shared-empty-compact hardware-shell" role="status">
+                                <div class="hardware-core shared-empty-core">
+                                    <span class="shared-mark" aria-hidden="true">URL</span>
+                                    <h2>No links yet</h2>
+                                    <p>Add one of your saved links to start the collection.</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="shared-link-list" role="list" aria-label="Shared links">
+                                @foreach (var link in box.Links)
+                                {
+                                    <article class="shared-link-card hardware-shell" role="listitem">
+                                        <div class="shared-link-card-core hardware-core">
+                                            <div class="shared-link-mark" aria-hidden="true">
+                                                @Model.GetPlatformMark(link.PlatformName)
+                                            </div>
+                                            <div class="shared-link-copy">
+                                                <h3>@link.Title</h3>
+                                                <a href="@link.Url"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   title="@link.Url">
+                                                    @Model.GetDisplayHost(link.Url)
+                                                </a>
+                                                @if (!string.IsNullOrWhiteSpace(link.Note))
+                                                {
+                                                    <p>@link.Note</p>
+                                                }
+                                                <span>
+                                                    Added by @link.AddedByUsername on @link.AddedAt.ToString("MMM d, yyyy")
+                                                </span>
+                                            </div>
+                                            <div class="shared-link-actions">
+                                                <a class="shared-button shared-button-quiet"
+                                                   href="@link.Url"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">
+                                                    Open
+                                                </a>
+                                                @if (link.CanRemove)
+                                                {
+                                                    <form method="post"
+                                                          asp-page-handler="RemoveLink"
+                                                          asp-route-id="@box.Id"
+                                                          data-confirm="Remove this link from the shared box?"
+                                                          data-shared-form>
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="linkId" value="@link.LinkId" />
+                                                        <button class="shared-button shared-button-danger"
+                                                                type="submit"
+                                                                data-submitting-label="Removing">
+                                                            Remove
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </div>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </section>
+                </main>
+
+                <aside class="shared-side-column">
+                    <section class="shared-members-shell hardware-shell" aria-labelledby="members-heading">
+                        <div class="shared-side-panel hardware-core">
+                            <div class="shared-section-heading shared-section-heading-tight">
+                                <div>
+                                    <span class="shared-panel-label">Access</span>
+                                    <h2 id="members-heading">Members</h2>
+                                </div>
+                                <span>@(box.Members.Count + 1)</span>
+                            </div>
+
+                            <div class="shared-member-list" role="list">
+                                <div class="shared-member-row" role="listitem">
+                                    <span class="shared-avatar" aria-hidden="true">
+                                        @box.OwnerUsername[..1].ToUpperInvariant()
+                                    </span>
+                                    <div>
+                                        <strong>@box.OwnerUsername</strong>
+                                        <span>@box.OwnerEmail</span>
+                                    </div>
+                                    <span class="shared-member-role">Owner</span>
+                                </div>
+
+                                @foreach (var member in box.Members)
+                                {
+                                    <div class="shared-member-row" role="listitem">
+                                        <span class="shared-avatar" aria-hidden="true">
+                                            @member.Username[..1].ToUpperInvariant()
+                                        </span>
+                                        <div>
+                                            <strong>@member.Username</strong>
+                                            <span>@member.Email</span>
+                                        </div>
+                                        @if (box.IsOwner)
+                                        {
+                                            <form method="post"
+                                                  asp-page-handler="RemoveMember"
+                                                  asp-route-id="@box.Id"
+                                                  data-confirm="Remove this member from the shared box?"
+                                                  data-shared-form>
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="memberUserId" value="@member.UserId" />
+                                                <button class="shared-text-action shared-text-action-danger"
+                                                        type="submit"
+                                                        data-submitting-label="Removing">
+                                                    Remove
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="shared-member-role">Member</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            @if (box.IsOwner)
+                            {
+                                <form method="post"
+                                      asp-page-handler="Invite"
+                                      asp-route-id="@box.Id"
+                                      class="shared-invite-form"
+                                      data-shared-form>
+                                    @Html.AntiForgeryToken()
+                                    <div class="shared-field">
+                                        <label asp-for="InviteInput.Email">Invite by email</label>
+                                        <input asp-for="InviteInput.Email"
+                                               type="email"
+                                               maxlength="255"
+                                               autocomplete="email"
+                                               placeholder="member@example.com" />
+                                        <span asp-validation-for="InviteInput.Email" class="shared-field-error"></span>
+                                    </div>
+                                    <button class="shared-button shared-button-secondary shared-button-full"
+                                            type="submit"
+                                            data-submitting-label="Adding member">
+                                        Add member
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </section>
+
+                    @if (box.IsOwner)
+                    {
+                        <section class="shared-settings-shell hardware-shell" aria-labelledby="settings-heading">
+                            <div class="shared-side-panel hardware-core">
+                                <div>
+                                    <span class="shared-panel-label">Owner controls</span>
+                                    <h2 id="settings-heading">Box settings</h2>
+                                </div>
+
+                                <form method="post"
+                                      asp-page-handler="Update"
+                                      asp-route-id="@box.Id"
+                                      class="shared-settings-form"
+                                      data-shared-form>
+                                    @Html.AntiForgeryToken()
+                                    <div asp-validation-summary="ModelOnly" class="shared-validation" role="alert"></div>
+
+                                    <div class="shared-field">
+                                        <label asp-for="UpdateInput.Name">Name</label>
+                                        <input asp-for="UpdateInput.Name" maxlength="200" />
+                                        <span asp-validation-for="UpdateInput.Name" class="shared-field-error"></span>
+                                    </div>
+                                    <div class="shared-field">
+                                        <label asp-for="UpdateInput.Description">Description</label>
+                                        <textarea asp-for="UpdateInput.Description"
+                                                  rows="4"
+                                                  maxlength="500"></textarea>
+                                        <span asp-validation-for="UpdateInput.Description" class="shared-field-error"></span>
+                                    </div>
+                                    <button class="shared-button shared-button-secondary shared-button-full"
+                                            type="submit"
+                                            data-submitting-label="Saving">
+                                        Save changes
+                                    </button>
+                                </form>
+
+                                <details class="shared-danger-zone">
+                                    <summary>Delete shared box</summary>
+                                    <p>Memberships and box entries will be removed. Personal links remain intact.</p>
+                                    <form method="post"
+                                          asp-page-handler="Delete"
+                                          asp-route-id="@box.Id"
+                                          data-confirm="Delete this shared box? This cannot be undone."
+                                          data-shared-form>
+                                        @Html.AntiForgeryToken()
+                                        <button class="shared-button shared-button-danger shared-button-full"
+                                                type="submit"
+                                                data-submitting-label="Deleting">
+                                            Delete box
+                                        </button>
+                                    </form>
+                                </details>
+                            </div>
+                        </section>
+                    }
+                    else
+                    {
+                        <section class="shared-settings-shell hardware-shell" aria-labelledby="membership-heading">
+                            <div class="shared-side-panel hardware-core">
+                                <div>
+                                    <span class="shared-panel-label">Membership</span>
+                                    <h2 id="membership-heading">Leave this box</h2>
+                                    <p class="shared-panel-copy">
+                                        Your previous contributions stay in the box for the remaining members.
+                                    </p>
+                                </div>
+                                <form method="post"
+                                      asp-page-handler="Leave"
+                                      asp-route-id="@box.Id"
+                                      data-confirm="Leave this shared box?"
+                                      data-shared-form>
+                                    @Html.AntiForgeryToken()
+                                    <button class="shared-button shared-button-danger shared-button-full"
+                                            type="submit"
+                                            data-submitting-label="Leaving">
+                                        Leave box
+                                    </button>
+                                </form>
+                            </div>
+                        </section>
+                    }
+                </aside>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('[data-confirm]').forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!window.confirm(form.dataset.confirm)) {
+                    event.preventDefault();
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-shared-form]').forEach(form => {
+            form.addEventListener('submit', event => {
+                if (event.defaultPrevented || !form.checkValidity()) return;
+                const button = form.querySelector('[data-submitting-label]');
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = button.dataset.submittingLabel;
+                }
+                const loading = document.querySelector('[data-shared-loading]');
+                const content = document.querySelector('[data-shared-content]');
+                if (loading && content) {
+                    loading.hidden = false;
+                    content.setAttribute('aria-busy', 'true');
+                }
+            });
+        });
+    </script>
+}

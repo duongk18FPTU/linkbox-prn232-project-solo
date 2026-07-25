@@ -1,3 +1,5 @@
+using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.SharedBox;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.DataAccess.DAOs;
 using LinkBox.Repositories.Interfaces;
@@ -13,12 +15,80 @@ public class SharedBoxRepository : ISharedBoxRepository
         _sharedBoxDAO = sharedBoxDAO;
     }
 
-    public async Task<List<SharedBox>> GetAllAsync() => await _sharedBoxDAO.GetAllAsync();
-    public async Task<SharedBox?> GetByIdAsync(int id) => await _sharedBoxDAO.GetByIdAsync(id);
-    public async Task<SharedBox?> GetByIdWithDetailsAsync(int id) => await _sharedBoxDAO.GetByIdWithDetailsAsync(id);
-    public async Task<List<SharedBox>> GetByOwnerIdAsync(int ownerId) => await _sharedBoxDAO.GetByOwnerIdAsync(ownerId);
-    public async Task<List<SharedBox>> GetByMemberUserIdAsync(int userId) => await _sharedBoxDAO.GetByMemberUserIdAsync(userId);
-    public async Task<SharedBox> CreateAsync(SharedBox sharedBox) => await _sharedBoxDAO.CreateAsync(sharedBox);
-    public async Task UpdateAsync(SharedBox sharedBox) => await _sharedBoxDAO.UpdateAsync(sharedBox);
-    public async Task DeleteAsync(SharedBox sharedBox) => await _sharedBoxDAO.DeleteAsync(sharedBox);
+    public async Task<PagedResponse<SharedBox>> GetAccessiblePageAsync(
+        int userId,
+        SharedBoxFilterDto filter,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.GetAccessiblePageAsync(userId, filter, cancellationToken);
+
+    public async Task<SharedBox?> GetAccessibleByIdWithDetailsAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.GetAccessibleByIdWithDetailsAsync(
+            id,
+            userId,
+            cancellationToken);
+
+    public async Task<SharedBox?> GetOwnedByIdWithDetailsAsync(
+        int id,
+        int ownerId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.GetOwnedByIdWithDetailsAsync(
+            id,
+            ownerId,
+            cancellationToken);
+
+    public async Task<SharedBox> CreateAsync(
+        SharedBox sharedBox,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.CreateAsync(sharedBox, cancellationToken);
+
+    public async Task UpdateAsync(
+        SharedBox sharedBox,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.UpdateAsync(sharedBox, cancellationToken);
+
+    public async Task DeleteAsync(
+        SharedBox sharedBox,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.DeleteAsync(sharedBox, cancellationToken);
+
+    public async Task<bool> AddMemberIfMissingAsync(
+        int sharedBoxId,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.AddMemberIfMissingAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+
+    public async Task<bool> RemoveMemberAsync(
+        int sharedBoxId,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.RemoveMemberAsync(
+            sharedBoxId,
+            userId,
+            cancellationToken);
+
+    public async Task<bool> AddLinkIfMissingAsync(
+        int sharedBoxId,
+        int linkId,
+        int addedByUserId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.AddLinkIfMissingAsync(
+            sharedBoxId,
+            linkId,
+            addedByUserId,
+            cancellationToken);
+
+    public async Task<bool> RemoveLinkAsync(
+        int sharedBoxId,
+        int linkId,
+        CancellationToken cancellationToken = default) =>
+        await _sharedBoxDAO.RemoveLinkAsync(
+            sharedBoxId,
+            linkId,
+            cancellationToken);
 }

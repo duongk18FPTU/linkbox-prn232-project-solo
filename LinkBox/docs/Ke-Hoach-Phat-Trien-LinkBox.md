@@ -132,16 +132,16 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 8 - Collaborative Shared Boxes
 
-- [ ] Tạo CRUD Shared Box; owner được đổi tên, mô tả và xóa box.
-- [ ] Tạo API mời thành viên bằng email đã đăng ký.
-- [ ] Chặn mời trùng, tự mời chính mình và truy cập của người không phải thành viên.
-- [ ] Tạo danh sách box do mình sở hữu và box mình tham gia.
-- [ ] Cho owner/member thêm Link vào box theo quy tắc đã chốt.
-- [ ] Khi xóa Link khỏi box, chỉ xóa `SharedBoxLink`, không xóa Link cá nhân gốc.
-- [ ] Chốt quyền xóa đóng góp: owner xóa mọi link; member chỉ xóa link mình thêm, hoặc tất cả member đều được xóa theo đề bài.
-- [ ] Tạo API rời box, xóa thành viên và xử lý owner không được rời box khi chưa chuyển quyền.
-- [ ] Tạo giao diện danh sách, chi tiết, thành viên và link trong Shared Box.
-- [ ] Kiểm thử ma trận quyền owner/member/non-member và các thao tác đồng thời.
+- [x] Tạo CRUD Shared Box; owner được đổi tên, mô tả và xóa box.
+- [x] Tạo API mời thành viên bằng email đã đăng ký.
+- [x] Chặn mời trùng, tự mời chính mình và truy cập của người không phải thành viên.
+- [x] Tạo danh sách box do mình sở hữu và box mình tham gia.
+- [x] Cho owner/member thêm Link vào box theo quy tắc đã chốt.
+- [x] Khi xóa Link khỏi box, chỉ xóa `SharedBoxLink`, không xóa Link cá nhân gốc.
+- [x] Chốt quyền xóa đóng góp: owner xóa mọi link; member chỉ xóa link mình thêm, hoặc tất cả member đều được xóa theo đề bài.
+- [x] Tạo API rời box, xóa thành viên và xử lý owner không được rời box khi chưa chuyển quyền.
+- [x] Tạo giao diện danh sách, chi tiết, thành viên và link trong Shared Box.
+- [x] Kiểm thử ma trận quyền owner/member/non-member và các thao tác đồng thời.
 
 ### Giai đoạn 9 - Dashboard thống kê
 
@@ -203,7 +203,7 @@ dotnet build .\LinkBox.sln
 - [x] M2 - Authentication Ready: hai tài khoản đăng nhập và không đọc dữ liệu riêng của nhau.
 - [ ] M3 - Core MVP: người dùng lưu, phân loại, tìm kiếm và xem nhanh link cá nhân.
 - [x] M4 - Community Ready: Public/Private, Discover, Like và Clone đúng quyền.
-- [ ] M5 - Collaboration Ready: Shared Box và mọi thao tác owner/member đúng ma trận quyền.
+- [x] M5 - Collaboration Ready: Shared Box và mọi thao tác owner/member đúng ma trận quyền.
 - [ ] M6 - Submission Ready: Dashboard, Bookmarklet, test, tài liệu và bản deploy hoạt động.
 
 ## 6. Thứ tự ưu tiên khi trễ tiến độ

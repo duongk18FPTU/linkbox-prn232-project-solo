@@ -1,0 +1,263 @@
+@page "/SharedBoxes"
+@model LinkBoxRazorPagesClient.Pages.SharedBoxes.IndexModel
+@{
+    ViewData["Title"] = "Shared Boxes";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/shared-boxes.css" asp-append-version="true" />
+}
+
+<div class="shared-page">
+    <header class="shared-page-header">
+        <div>
+            <h1>Shared Boxes</h1>
+            <p>Collect project links with people you trust.</p>
+        </div>
+        <span class="shared-count" aria-label="@Model.SharedBoxes.TotalCount shared boxes">
+            @Model.SharedBoxes.TotalCount total
+        </span>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+    {
+        <div class="shared-alert shared-alert-success" role="status">@Model.SuccessMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="shared-alert shared-alert-error" role="alert">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.LoadError))
+    {
+        <div class="shared-alert shared-alert-error" role="alert">
+            @Model.LoadError
+        </div>
+    }
+
+    <div class="shared-loading" data-shared-loading hidden role="status" aria-live="polite">
+        <div class="shared-loading-line shared-loading-line-wide"></div>
+        <div class="shared-loading-line"></div>
+        <div class="shared-loading-line shared-loading-line-short"></div>
+        <span>Updating shared boxes</span>
+    </div>
+
+    <div data-shared-content>
+        <section class="shared-toolbar-shell hardware-shell" aria-label="Shared box filters">
+            <div class="shared-toolbar hardware-core">
+                <form method="get" class="shared-filter-form">
+                    <div class="shared-field shared-search-field">
+                        <label asp-for="Filter.SearchKeyword">Search</label>
+                        <input asp-for="Filter.SearchKeyword"
+                               type="search"
+                               maxlength="200"
+                               placeholder="Name, description, or owner" />
+                    </div>
+
+                    <div class="shared-field">
+                        <label asp-for="Filter.Scope">Access</label>
+                        <select asp-for="Filter.Scope">
+                            <option value="all">All boxes</option>
+                            <option value="owned">Owned by me</option>
+                            <option value="joined">Joined</option>
+                        </select>
+                    </div>
+
+                    <div class="shared-filter-actions">
+                        <button class="shared-button shared-button-primary"
+                                type="submit"
+                                data-submitting-label="Filtering">
+                            Apply
+                        </button>
+                        @if (!string.IsNullOrWhiteSpace(Model.Filter.SearchKeyword)
+                             || Model.Filter.Scope != "all")
+                        {
+                            <a class="shared-button shared-button-quiet" asp-page="Index">Clear</a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <div class="shared-index-layout">
+            <section aria-labelledby="box-list-heading">
+                <div class="shared-section-heading">
+                    <div>
+                        <h2 id="box-list-heading">Your collaboration spaces</h2>
+                        <p>Owned and joined boxes are marked on each card.</p>
+                    </div>
+                    @if (Model.SharedBoxes.TotalCount > 0)
+                    {
+                        <span>Page @Model.SharedBoxes.PageIndex of @Model.SharedBoxes.TotalPages</span>
+                    }
+                </div>
+
+                @if (Model.SharedBoxes.Items.Count == 0
+                     && string.IsNullOrWhiteSpace(Model.LoadError))
+                {
+                    <div class="shared-empty hardware-shell" role="status">
+                        <div class="hardware-core shared-empty-core">
+                            <span class="shared-mark" aria-hidden="true">SB</span>
+                            <h2>No shared boxes found</h2>
+                            <p>
+                                @if (!string.IsNullOrWhiteSpace(Model.Filter.SearchKeyword)
+                                     || Model.Filter.Scope != "all")
+                                {
+                                    <text>Change the filters or clear them to see every box you can access.</text>
+                                }
+                                else
+                                {
+                                    <text>Create a box for a study group, project, or research collection.</text>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="shared-box-grid" role="list" aria-label="Shared boxes">
+                        @foreach (var box in Model.SharedBoxes.Items)
+                        {
+                            <article class="shared-box-card hardware-shell" role="listitem">
+                                <div class="shared-box-card-core hardware-core">
+                                    <div class="shared-card-topline">
+                                        <span class="shared-role-badge @(box.IsOwner ? "is-owner" : "is-member")">
+                                            @(box.IsOwner ? "Owner" : "Member")
+                                        </span>
+                                        <span class="shared-date">
+                                            @((box.UpdatedAt ?? box.CreatedAt).ToString("MMM d, yyyy"))
+                                        </span>
+                                    </div>
+
+                                    <div class="shared-card-copy">
+                                        <h3>
+                                            <a asp-page="Details" asp-route-id="@box.Id">@box.Name</a>
+                                        </h3>
+                                        <p class="@(string.IsNullOrWhiteSpace(box.Description) ? "is-muted" : null)">
+                                            @(string.IsNullOrWhiteSpace(box.Description)
+                                                ? "No description"
+                                                : box.Description)
+                                        </p>
+                                    </div>
+
+                                    <dl class="shared-card-metrics">
+                                        <div>
+                                            <dt>Links</dt>
+                                            <dd>@box.LinkCount</dd>
+                                        </div>
+                                        <div>
+                                            <dt>People</dt>
+                                            <dd>@box.CollaboratorCount</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Owner</dt>
+                                            <dd title="@box.OwnerUsername">@box.OwnerUsername</dd>
+                                        </div>
+                                    </dl>
+
+                                    <a class="shared-card-link"
+                                       asp-page="Details"
+                                       asp-route-id="@box.Id">
+                                        Open box
+                                    </a>
+                                </div>
+                            </article>
+                        }
+                    </div>
+
+                    @if (Model.SharedBoxes.TotalPages > 1)
+                    {
+                        <nav class="shared-pagination" aria-label="Shared box pages">
+                            @if (Model.SharedBoxes.HasPreviousPage)
+                            {
+                                <a asp-page="Index"
+                                   asp-all-route-data="Model.GetPageRoute(Model.SharedBoxes.PageIndex - 1)">
+                                    Previous
+                                </a>
+                            }
+                            else
+                            {
+                                <span aria-hidden="true"></span>
+                            }
+
+                            <span>
+                                @Model.SharedBoxes.PageIndex / @Model.SharedBoxes.TotalPages
+                            </span>
+
+                            @if (Model.SharedBoxes.HasNextPage)
+                            {
+                                <a asp-page="Index"
+                                   asp-all-route-data="Model.GetPageRoute(Model.SharedBoxes.PageIndex + 1)">
+                                    Next
+                                </a>
+                            }
+                        </nav>
+                    }
+                }
+            </section>
+
+            <aside class="shared-create-shell hardware-shell" aria-labelledby="create-box-heading">
+                <div class="shared-create-panel hardware-core">
+                    <div>
+                        <span class="shared-panel-label">New workspace</span>
+                        <h2 id="create-box-heading">Create a shared box</h2>
+                        <p>Invite registered users after the box is ready.</p>
+                    </div>
+
+                    <form method="post" asp-page-handler="Create" data-shared-form>
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="shared-validation" role="alert"></div>
+
+                        <div class="shared-field">
+                            <label asp-for="CreateInput.Name">Name</label>
+                            <input asp-for="CreateInput.Name"
+                                   maxlength="200"
+                                   autocomplete="off"
+                                   placeholder="Exam resources" />
+                            <span asp-validation-for="CreateInput.Name" class="shared-field-error"></span>
+                        </div>
+
+                        <div class="shared-field">
+                            <label asp-for="CreateInput.Description">Description</label>
+                            <textarea asp-for="CreateInput.Description"
+                                      maxlength="500"
+                                      rows="4"
+                                      placeholder="What belongs in this box?"></textarea>
+                            <span asp-validation-for="CreateInput.Description" class="shared-field-error"></span>
+                        </div>
+
+                        <button class="shared-button shared-button-primary shared-button-full"
+                                type="submit"
+                                data-submitting-label="Creating">
+                            Create box
+                        </button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', () => {
+                if (!form.checkValidity()) return;
+                const button = form.querySelector('[data-submitting-label]');
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = button.dataset.submittingLabel;
+                }
+                const loading = document.querySelector('[data-shared-loading]');
+                const content = document.querySelector('[data-shared-content]');
+                if (loading && content) {
+                    loading.hidden = false;
+                    content.setAttribute('aria-busy', 'true');
+                }
+            });
+        });
+    </script>
+}
