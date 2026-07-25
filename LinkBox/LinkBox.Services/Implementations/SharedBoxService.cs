@@ -1,5 +1,5 @@
 using LinkBox.BusinessObjects.Entities;
-using LinkBox.Repositories;
+using LinkBox.Repositories.Interfaces;
 using LinkBox.Services.Interfaces;
 
 namespace LinkBox.Services.Implementations;

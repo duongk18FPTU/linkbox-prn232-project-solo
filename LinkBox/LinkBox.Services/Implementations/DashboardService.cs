@@ -1,5 +1,5 @@
 using LinkBox.BusinessObjects.DTOs.Dashboard;
-using LinkBox.Repositories;
+using LinkBox.Repositories.Interfaces;
 using LinkBox.Services.Interfaces;
 
 namespace LinkBox.Services.Implementations;
@@ -18,7 +18,8 @@ public class DashboardService : IDashboardService
     public async Task<DashboardStatsDto> GetUserStatsAsync(int userId)
     {
         var links = await _linkRepository.GetByUserIdAsync(userId);
-        var categories = await _categoryRepository.GetByUserIdAsync(userId);
+        // Use the new projection that includes link counts without loading Link rows
+        var categories = await _categoryRepository.GetByUserIdWithCountAsync(userId);
 
         var stats = new DashboardStatsDto
         {
@@ -37,12 +38,12 @@ public class DashboardService : IDashboardService
             .GroupBy(l => l.CreatedAt.DayOfWeek.ToString())
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // Top categories
+        // Top categories — LinkCount is already in the projection
         stats.TopCategories = categories
             .Select(c => new TopCategoryDto
             {
                 CategoryName = c.Name,
-                LinkCount = c.Links?.Count ?? 0
+                LinkCount = c.LinkCount
             })
             .OrderByDescending(tc => tc.LinkCount)
             .Take(5)

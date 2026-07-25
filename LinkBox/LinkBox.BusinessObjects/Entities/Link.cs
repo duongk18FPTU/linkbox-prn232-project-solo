@@ -34,6 +34,7 @@ public class Link
     public int? CategoryId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 
     // Navigation properties
     public virtual User User { get; set; } = null!;

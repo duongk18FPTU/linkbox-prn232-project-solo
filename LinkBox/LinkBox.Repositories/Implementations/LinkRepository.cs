@@ -1,8 +1,9 @@
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 using LinkBox.DataAccess.DAOs;
+using LinkBox.Repositories.Interfaces;
 
-namespace LinkBox.Repositories;
+namespace LinkBox.Repositories.Implementations;
 
 public class LinkRepository : ILinkRepository
 {

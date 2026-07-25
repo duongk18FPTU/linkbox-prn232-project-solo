@@ -1,7 +1,7 @@
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
-using LinkBox.Repositories;
+using LinkBox.Repositories.Interfaces;
 using LinkBox.Services.Interfaces;
 using LinkBox.Services.Helpers;
 
@@ -147,7 +147,7 @@ public class LinkService : ILinkService
             ThumbnailUrl = link.ThumbnailUrl,
             Visibility = link.Visibility,
             UserId = link.UserId,
-            UserFullName = link.User?.FullName ?? string.Empty,
+            Username = link.User?.Username ?? string.Empty,
             CategoryId = link.CategoryId,
             CategoryName = link.Category?.Name,
             Tags = link.LinkTags.Select(lt => lt.Tag.Name).ToList(),

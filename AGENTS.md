@@ -79,7 +79,7 @@ Không trộn nhiều skill phong cách đối nghịch trong cùng một màn h
 
 Trước mỗi tác vụ frontend, AI phải nêu một câu ngắn theo mẫu:
 
-> Reading this as: a task-focused link management product for students and knowledge workers, with a quiet, practical interface built on Razor Pages and Bootstrap.
+> Reading this as: a task-focused, modern tech link management product for students and knowledge workers, with a sleek Dark Theme interface built on Razor Pages and Bootstrap.
 
 Nếu yêu cầu đã rõ, nêu Design Read rồi bắt tay làm. Chỉ hỏi một câu khi có hai hướng thiết kế khác biệt thật sự và không thể suy ra từ ngữ cảnh.
 
@@ -93,6 +93,7 @@ Các giá trị này có thể đổi theo yêu cầu cụ thể của người 
 
 ### Nguyên tắc giao diện LinkBox
 
+- **Phong cách chủ đạo**: Giao diện công cụ công nghệ hiện đại (Modern Tech Tool), thiết kế tối giản (Minimalist), chủ đạo Dark Theme (Palette Slate/Zinc `#0f172a`, card `#1e293b`, accent Indigo `#6366f1` / Emerald `#10b981`).
 - Màn hình đầu tiên là ứng dụng thực tế, không phải landing page quảng cáo.
 - Ưu tiên tìm kiếm, lọc, thêm link và truy cập bộ sưu tập trong viewport đầu.
 - Dùng card cho từng Link hoặc item lặp lại; không lồng card và không biến toàn bộ section thành card nổi.

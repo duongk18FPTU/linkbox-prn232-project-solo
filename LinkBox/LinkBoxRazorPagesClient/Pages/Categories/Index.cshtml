@@ -1,0 +1,366 @@
+@page
+@model LinkBoxRazorPagesClient.Pages.Categories.IndexModel
+@{
+    ViewData["Title"] = "Categories — LinkBox";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/categories.css" asp-append-version="true" />
+}
+
+<!-- ── Page Header ─────────────────────────────────────────── -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Categories</h1>
+        <p class="page-subtitle">Organise your links into custom categories.</p>
+    </div>
+    <button id="open-create-btn" class="btn-primary" type="button" aria-haspopup="dialog" aria-controls="create-modal">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        New Category
+    </button>
+</div>
+
+<!-- ── Alert Banners ──────────────────────────────────────── -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-error" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.LoadError))
+{
+    <div class="alert alert-error" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        @Model.LoadError
+    </div>
+}
+
+<!-- ── Categories Grid ────────────────────────────────────── -->
+@if (Model.Categories.Count == 0 && string.IsNullOrEmpty(Model.LoadError))
+{
+    <div class="empty-state" role="status">
+        <div class="empty-icon-wrapper" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+        </div>
+        <h2 class="empty-title">No categories yet</h2>
+        <p class="empty-desc">Create your first category to start organising your saved links by topic or project.</p>
+        <button id="open-create-empty-btn" class="btn-primary" type="button" aria-haspopup="dialog" aria-controls="create-modal">
+            Create a category
+        </button>
+    </div>
+}
+else
+{
+    <div class="category-grid" role="list" aria-label="Your categories">
+        @foreach (var cat in Model.Categories)
+        {
+            <article class="category-card" role="listitem" data-id="@cat.Id">
+                <div class="category-card-header">
+                    <span class="category-name">@cat.Name</span>
+                    <div class="card-actions">
+                        <button type="button"
+                                class="icon-btn btn-edit-cat"
+                                aria-label="Edit @cat.Name"
+                                title="Edit"
+                                data-id="@cat.Id"
+                                data-name="@cat.Name"
+                                data-description="@(cat.Description ?? "")">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="icon-btn danger btn-delete-cat"
+                                aria-label="Delete @cat.Name"
+                                title="Delete"
+                                data-id="@cat.Id"
+                                data-name="@cat.Name"
+                                data-linkcount="@cat.LinkCount">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                <path d="M10 11v6"></path>
+                                <path d="M14 11v6"></path>
+                                <path d="M9 6V4h6v2"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(cat.Description))
+                {
+                    <p class="category-description">@cat.Description</p>
+                }
+                else
+                {
+                    <p class="category-description empty">No description</p>
+                }
+
+                <div class="category-meta">
+                    <span class="category-link-count">
+                        @cat.LinkCount @(cat.LinkCount == 1 ? "link" : "links")
+                    </span>
+                    <span class="category-created">
+                        @cat.CreatedAt.ToString("MMM d, yyyy")
+                    </span>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+<!-- ════════════════════════════════════════════════════════════
+     Create Category Modal
+     ════════════════════════════════════════════════════════════ -->
+<div id="create-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal">
+        <h2 class="modal-title" id="create-modal-title">New Category</h2>
+
+        <form method="post" asp-page-handler="Create" id="create-form" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="form-group">
+                <label for="create-name" class="form-label">Name <span aria-hidden="true">*</span></label>
+                <input id="create-name"
+                       asp-for="CreateInput.Name"
+                       class="form-input @(ModelState["CreateInput.Name"]?.Errors.Count > 0 ? "input-error" : "")"
+                       placeholder="e.g. Programming Resources"
+                       maxlength="200"
+                       autocomplete="off"
+                       autofocus />
+                <span asp-validation-for="CreateInput.Name" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="create-desc" class="form-label">Description</label>
+                <textarea id="create-desc"
+                          asp-for="CreateInput.Description"
+                          class="form-textarea @(ModelState["CreateInput.Description"]?.Errors.Count > 0 ? "input-error" : "")"
+                          placeholder="Optional short description"
+                          maxlength="500"
+                          rows="3"></textarea>
+                <span asp-validation-for="CreateInput.Description" class="field-error"></span>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+                <button type="submit" id="create-submit-btn" class="btn-primary">
+                    Create Category
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     Edit Category Modal
+     ════════════════════════════════════════════════════════════ -->
+<div id="edit-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal">
+        <h2 class="modal-title" id="edit-modal-title">Edit Category</h2>
+
+        <form method="post" asp-page-handler="Edit" id="edit-form" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="EditId" id="edit-id-field" />
+
+            <div class="form-group">
+                <label for="edit-name" class="form-label">Name <span aria-hidden="true">*</span></label>
+                <input id="edit-name"
+                       asp-for="EditInput.Name"
+                       class="form-input @(ModelState["EditInput.Name"]?.Errors.Count > 0 ? "input-error" : "")"
+                       placeholder="Category name"
+                       maxlength="200"
+                       autocomplete="off" />
+                <span asp-validation-for="EditInput.Name" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-desc" class="form-label">Description</label>
+                <textarea id="edit-desc"
+                          asp-for="EditInput.Description"
+                          class="form-textarea"
+                          placeholder="Optional short description"
+                          maxlength="500"
+                          rows="3"></textarea>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+                <button type="submit" id="edit-submit-btn" class="btn-primary">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     Delete Confirm Modal
+     ════════════════════════════════════════════════════════════ -->
+<div id="delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal">
+        <h2 class="modal-title" id="delete-modal-title">Delete Category</h2>
+        <p class="confirm-desc">
+            Are you sure you want to delete <strong id="delete-cat-name"></strong>?
+        </p>
+        <p class="confirm-note" id="delete-note">
+            Your links will be preserved but will no longer be assigned to this category.
+        </p>
+
+        <form method="post" asp-page-handler="Delete" id="delete-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="DeleteId" id="delete-id-field" />
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
+                <button type="submit" id="delete-submit-btn" class="btn-danger">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    </svg>
+                    Delete
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // ── Modal helpers ────────────────────────────────
+        function openModal(id) {
+            const overlay = document.getElementById(id);
+            if (!overlay) return;
+            overlay.classList.add('open');
+            const first = overlay.querySelector('input:not([type=hidden]), textarea');
+            if (first) setTimeout(() => first.focus(), 100);
+            document.addEventListener('keydown', trapEscapeKey);
+        }
+
+        function closeModal(id) {
+            const overlay = document.getElementById(id);
+            if (overlay) overlay.classList.remove('open');
+            document.removeEventListener('keydown', trapEscapeKey);
+        }
+
+        function trapEscapeKey(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+                document.removeEventListener('keydown', trapEscapeKey);
+            }
+        }
+
+        // Close modal on backdrop click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function (e) {
+                if (e.target === this) {
+                    this.classList.remove('open');
+                }
+            });
+        });
+
+        // ── Open create modal ────────────────────────────
+        const openCreateBtn = document.getElementById('open-create-btn');
+        if (openCreateBtn) openCreateBtn.addEventListener('click', () => openModal('create-modal'));
+
+        const openCreateEmptyBtn = document.getElementById('open-create-empty-btn');
+        if (openCreateEmptyBtn) openCreateEmptyBtn.addEventListener('click', () => openModal('create-modal'));
+
+        // ── Event delegation for Edit and Delete buttons ──
+        document.addEventListener('click', function (e) {
+            const editBtn = e.target.closest('.btn-edit-cat');
+            if (editBtn) {
+                const id = editBtn.getAttribute('data-id');
+                const name = editBtn.getAttribute('data-name');
+                const description = editBtn.getAttribute('data-description');
+
+                document.getElementById('edit-id-field').value = id;
+                document.getElementById('edit-name').value = name;
+                document.getElementById('edit-desc').value = description;
+                openModal('edit-modal');
+                return;
+            }
+
+            const deleteBtn = e.target.closest('.btn-delete-cat');
+            if (deleteBtn) {
+                const id = deleteBtn.getAttribute('data-id');
+                const name = deleteBtn.getAttribute('data-name');
+                const linkCount = parseInt(deleteBtn.getAttribute('data-linkcount') || '0', 10);
+
+                document.getElementById('delete-id-field').value = id;
+                document.getElementById('delete-cat-name').textContent = name;
+                const note = document.getElementById('delete-note');
+                if (linkCount > 0) {
+                    note.textContent = `This category has ${linkCount} link${linkCount === 1 ? '' : 's'}. They will be preserved but uncategorised after deletion.`;
+                } else {
+                    note.textContent = 'This category has no links. It will be permanently removed.';
+                }
+                openModal('delete-modal');
+                return;
+            }
+        });
+
+        // ── Submit state: disable button after submit starts ──
+        function setSubmitting(formId, btnId, label) {
+            const form = document.getElementById(formId);
+            const btn = document.getElementById(btnId);
+            if (!form || !btn) return;
+            form.addEventListener('submit', () => {
+                setTimeout(() => {
+                    btn.disabled = true;
+                    btn.textContent = label;
+                }, 0);
+            });
+        }
+        setSubmitting('create-form', 'create-submit-btn', 'Creating…');
+        setSubmitting('edit-form', 'edit-submit-btn', 'Saving…');
+        setSubmitting('delete-form', 'delete-submit-btn', 'Deleting…');
+
+        // ── Reopen modal on validation errors ────────────
+        @if (ViewContext.HttpContext.Request.Method == "POST" && !ModelState.IsValid)
+        {
+            if (Request.Form.ContainsKey("CreateInput.Name"))
+            {
+                <text>openModal('create-modal');</text>
+            }
+            else if (Request.Form.ContainsKey("EditInput.Name"))
+            {
+                <text>openModal('edit-modal');</text>
+            }
+        }
+    </script>
+}

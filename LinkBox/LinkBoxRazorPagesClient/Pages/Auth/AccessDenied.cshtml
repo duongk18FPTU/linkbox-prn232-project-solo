@@ -1,0 +1,22 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Access Denied — LinkBox";
+    Layout = "_AuthLayout";
+}
+
+<div class="auth-card access-denied-card">
+    <div class="auth-logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">LinkBox</span>
+    </div>
+
+    <div class="access-denied-icon" aria-hidden="true">🔒</div>
+    <h1 class="auth-title">Access Denied</h1>
+    <p class="auth-subtitle">You don't have permission to view this page.</p>
+
+    <div class="access-denied-actions">
+        <a href="/Index" class="btn-primary">Go to Dashboard</a>
+        <a href="/Auth/Login" class="btn-secondary">Sign in with another account</a>
+    </div>
+</div>

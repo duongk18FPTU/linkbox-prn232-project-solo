@@ -1,7 +1,7 @@
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 
-namespace LinkBox.Repositories;
+namespace LinkBox.Repositories.Interfaces;
 
 public interface ILinkRepository
 {

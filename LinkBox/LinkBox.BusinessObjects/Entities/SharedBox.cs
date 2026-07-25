@@ -19,6 +19,7 @@ public class SharedBox
     public int OwnerId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 
     // Navigation properties
     public virtual User Owner { get; set; } = null!;

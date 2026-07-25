@@ -1,6 +1,6 @@
 using LinkBox.BusinessObjects.Entities;
 
-namespace LinkBox.Repositories;
+namespace LinkBox.Repositories.Interfaces;
 
 public interface ISharedBoxRepository
 {
