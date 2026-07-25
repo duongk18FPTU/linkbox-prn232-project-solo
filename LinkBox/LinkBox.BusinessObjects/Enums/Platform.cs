@@ -6,5 +6,6 @@ public enum Platform
     TikTok = 1,
     Facebook = 2,
     Instagram = 3,
-    Other = 4
+    Other = 4,
+    GitHub = 5
 }

@@ -1,16 +1,29 @@
+using LinkBox.BusinessObjects.DTOs.Common;
 using LinkBox.BusinessObjects.DTOs.Link;
-using LinkBox.BusinessObjects.Enums;
 
 namespace LinkBox.Services.Interfaces;
 
 public interface ILinkService
 {
-    Task<List<LinkResponseDto>> GetUserLinksAsync(int userId);
-    Task<List<LinkResponseDto>> GetPublicLinksAsync(int currentUserId);
-    Task<LinkResponseDto?> GetLinkByIdAsync(int id, int currentUserId);
-    Task<LinkResponseDto> CreateLinkAsync(LinkCreateDto createDto, int userId);
-    Task<bool> UpdateLinkAsync(int id, LinkUpdateDto updateDto, int userId);
-    Task<bool> DeleteLinkAsync(int id, int userId);
-    Task<List<LinkResponseDto>> SearchLinksAsync(int userId, string? keyword, int? categoryId, Platform? platform);
-    Task<bool> ToggleLikeAsync(int linkId, int userId);
+    Task<PagedResponse<LinkListItemDto>> GetUserLinksAsync(
+        int userId,
+        LinkFilterDto filter,
+        CancellationToken cancellationToken = default);
+    Task<LinkDetailDto> GetLinkByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task<LinkDetailDto> CreateLinkAsync(
+        LinkCreateDto createDto,
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task<LinkDetailDto> UpdateLinkAsync(
+        int id,
+        LinkUpdateDto updateDto,
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task DeleteLinkAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default);
 }

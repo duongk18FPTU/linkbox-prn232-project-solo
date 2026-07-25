@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="LinkBox — Organize, categorize and share your links" />
-    <title>@ViewData["Title"] — LinkBox</title>
+    <meta name="description" content="LinkBox - organize, categorize and share your links" />
+    <title>@ViewData["Title"] - LinkBox</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,12 +12,13 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="app-body">
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header class="app-header">
         <nav class="app-nav" role="navigation" aria-label="Main navigation">
             <div class="nav-brand">
                 <a href="/" class="brand-link" aria-label="LinkBox home">
-                    <span class="brand-icon" aria-hidden="true">⬡</span>
+                    <span class="brand-icon" aria-hidden="true">LB</span>
                     <span class="brand-name">LinkBox</span>
                 </a>
             </div>
@@ -25,7 +26,15 @@
             <div class="nav-actions">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a href="/Categories" id="categories-link" class="nav-btn nav-btn-ghost">Categories</a>
+                    var currentPath = Context.Request.Path;
+                    <a href="/MyLinks"
+                       id="my-links-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/MyLinks") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/MyLinks") ? "page" : null)">My Links</a>
+                    <a href="/Categories"
+                       id="categories-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Categories") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/Categories") ? "page" : null)">Categories</a>
                     <span class="nav-user-name">@User.Identity.Name</span>
                     <a href="/Auth/Logout" id="logout-link" class="nav-btn nav-btn-ghost">Sign out</a>
                 }

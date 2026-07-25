@@ -1,0 +1,312 @@
+@page "/MyLinks"
+@using LinkBox.BusinessObjects.Enums
+@model LinkBoxRazorPagesClient.Pages.Links.IndexModel
+@{
+    ViewData["Title"] = "My Links";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/links.css" asp-append-version="true" />
+}
+
+<header class="links-page-header">
+    <div>
+        <h1>My Links</h1>
+        <p>Save, classify and return to useful content from one focused workspace.</p>
+    </div>
+    <a class="link-button link-button-primary" asp-page="/Links/Create">Add link</a>
+</header>
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="link-alert link-alert-success" role="status">@Model.SuccessMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="link-alert link-alert-error" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.LoadError))
+{
+    <section class="links-state links-state-error" role="alert">
+        <h2>Links are unavailable</h2>
+        <p>@Model.LoadError</p>
+        <a class="link-button link-button-secondary" asp-page="/Links/Index">Try again</a>
+    </section>
+}
+else
+{
+    <section class="links-toolbar" aria-label="Search and filter links">
+        <form method="get" id="links-filter-form">
+            <input type="hidden" name="Filter.PageIndex" value="1" />
+            <input type="hidden" name="Filter.PageSize" value="12" />
+
+            <div class="links-filter-grid">
+                <div class="link-field link-search-field">
+                    <label asp-for="Filter.SearchKeyword">Search</label>
+                    <input asp-for="Filter.SearchKeyword"
+                           type="search"
+                           placeholder="Title, URL or note"
+                           autocomplete="off" />
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.CategoryId">Category</label>
+                    <select asp-for="Filter.CategoryId" disabled="@(Model.FilterOptionsError is not null)">
+                        <option value="">All categories</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id">@category.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.Tag">Tag</label>
+                    <input asp-for="Filter.Tag" placeholder="e.g. dotnet" autocomplete="off" />
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.Platform">Platform</label>
+                    <select asp-for="Filter.Platform" asp-items="Html.GetEnumSelectList<Platform>()">
+                        <option value="">All platforms</option>
+                    </select>
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.Visibility">Visibility</label>
+                    <select asp-for="Filter.Visibility" asp-items="Html.GetEnumSelectList<Visibility>()">
+                        <option value="">All visibility</option>
+                    </select>
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.SortBy">Sort</label>
+                    <select asp-for="Filter.SortBy">
+                        <option value="createdAt">Date saved</option>
+                        <option value="updatedAt">Last updated</option>
+                        <option value="title">Title</option>
+                        <option value="platform">Platform</option>
+                    </select>
+                </div>
+
+                <div class="link-field">
+                    <label asp-for="Filter.IsDescending">Direction</label>
+                    <select asp-for="Filter.IsDescending">
+                        <option value="true">Descending</option>
+                        <option value="false">Ascending</option>
+                    </select>
+                </div>
+
+                <div class="links-toolbar-actions">
+                    <button class="link-button link-button-primary" type="submit">Apply filters</button>
+                    @if (Model.HasActiveFilters)
+                    {
+                        <a class="link-button link-button-text" asp-page="/Links/Index">Clear</a>
+                    }
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.FilterOptionsError))
+            {
+                <p class="links-filter-warning" role="status">@Model.FilterOptionsError</p>
+            }
+        </form>
+    </section>
+
+    <section id="links-results" class="links-results" aria-live="polite" aria-busy="false">
+        <div id="links-skeleton" class="links-grid links-skeleton" hidden aria-hidden="true">
+            @for (var index = 0; index < 6; index++)
+            {
+                <div class="link-skeleton-card">
+                    <span></span><span></span><span></span>
+                </div>
+            }
+        </div>
+
+        <div id="links-content">
+            @if (Model.Links.Items.Count == 0)
+            {
+                <div class="links-state links-state-empty" role="status">
+                    <div class="links-empty-mark" aria-hidden="true">LB</div>
+                    @if (Model.HasActiveFilters)
+                    {
+                        <h2>No links match these filters</h2>
+                        <p>Adjust the search, category, tag, platform or visibility filter.</p>
+                        <a class="link-button link-button-secondary" asp-page="/Links/Index">Clear filters</a>
+                    }
+                    else
+                    {
+                        <h2>Your link library is ready</h2>
+                        <p>Add your first URL. LinkBox will detect its platform and prepare the right thumbnail when available.</p>
+                        <a class="link-button link-button-primary" asp-page="/Links/Create">Add your first link</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="links-result-meta">
+                    <p>
+                        Showing @((Model.Links.PageIndex - 1) * Model.Links.PageSize + 1)-@(Math.Min(Model.Links.PageIndex * Model.Links.PageSize, Model.Links.TotalCount))
+                        of @Model.Links.TotalCount
+                    </p>
+                </div>
+
+                <div class="links-grid" role="list" aria-label="Saved links">
+                    @foreach (var link in Model.Links.Items)
+                    {
+                        var platformClass = link.PlatformName.ToLowerInvariant();
+                        <article class="link-card platform-@platformClass" role="listitem">
+                            <div class="link-card-surface">
+                                <div class="link-card-media">
+                                    <div class="link-media-fallback" aria-hidden="true">
+                                        <span>@IndexModel.GetPlatformMark(link.PlatformName)</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(link.ThumbnailUrl))
+                                    {
+                                        <img src="@link.ThumbnailUrl"
+                                             alt="Thumbnail for @link.Title"
+                                             loading="lazy"
+                                             width="480"
+                                             height="270"
+                                             data-link-thumbnail />
+                                    }
+                                    <span class="platform-badge">@link.PlatformName</span>
+                                </div>
+
+                                <div class="link-card-body">
+                                    <div class="link-card-heading">
+                                        <div>
+                                            <h2>@link.Title</h2>
+                                            <a class="link-host"
+                                               href="@link.Url"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               title="@link.Url">
+                                                @IndexModel.GetDisplayHost(link.Url)
+                                            </a>
+                                        </div>
+                                        <span class="visibility-badge visibility-@link.Visibility.ToString().ToLowerInvariant()">
+                                            @link.Visibility
+                                        </span>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(link.Note))
+                                    {
+                                        <p class="link-note">@link.Note</p>
+                                    }
+
+                                    <div class="link-taxonomy">
+                                        @if (!string.IsNullOrWhiteSpace(link.CategoryName))
+                                        {
+                                            <span class="category-chip">@link.CategoryName</span>
+                                        }
+                                        @foreach (var tag in link.Tags.Take(4))
+                                        {
+                                            <span class="tag-pill">#@tag</span>
+                                        }
+                                        @if (link.Tags.Count > 4)
+                                        {
+                                            <span class="tag-pill">+@(link.Tags.Count - 4)</span>
+                                        }
+                                    </div>
+
+                                    <div class="link-card-footer">
+                                        <div class="link-card-stats">
+                                            <span class="like-count">@link.LikeCount @(link.LikeCount == 1 ? "like" : "likes")</span>
+                                            <time datetime="@link.CreatedAt.ToString("O")">@link.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time>
+                                        </div>
+                                        <div class="link-card-actions">
+                                            <a class="link-action" href="@link.Url" target="_blank" rel="noopener noreferrer">Open</a>
+                                            <a class="link-action" asp-page="/Links/Edit" asp-route-id="@link.Id">Edit</a>
+                                            <button class="link-action link-action-danger"
+                                                    type="button"
+                                                    data-delete-link
+                                                    data-link-id="@link.Id"
+                                                    data-link-title="@link.Title">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                @if (Model.Links.TotalPages > 1)
+                {
+                    <nav class="links-pagination" aria-label="Links pagination">
+                        @if (Model.Links.HasPreviousPage)
+                        {
+                            <a asp-page="/Links/Index"
+                               asp-all-route-data="@Model.GetPageRoute(Model.Links.PageIndex - 1)"
+                               rel="prev">Previous</a>
+                        }
+
+                        <span>Page @Model.Links.PageIndex of @Model.Links.TotalPages</span>
+
+                        @if (Model.Links.HasNextPage)
+                        {
+                            <a asp-page="/Links/Index"
+                               asp-all-route-data="@Model.GetPageRoute(Model.Links.PageIndex + 1)"
+                               rel="next">Next</a>
+                        }
+                    </nav>
+                }
+            }
+        </div>
+    </section>
+}
+
+<dialog id="delete-link-dialog" class="link-dialog" aria-labelledby="delete-link-title">
+    <form method="post" asp-page-handler="Delete">
+        <input asp-for="DeleteId" type="hidden" id="delete-link-id" />
+        <h2 id="delete-link-title">Delete link</h2>
+        <p>Remove <strong id="delete-link-name"></strong> from My Links? This action cannot be undone.</p>
+        <div class="link-dialog-actions">
+            <button class="link-button link-button-secondary" type="button" id="cancel-delete-link">Cancel</button>
+            <button class="link-button link-button-danger" type="submit">Delete link</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script>
+        (() => {
+            document.querySelectorAll('[data-link-thumbnail]').forEach((image) => {
+                image.addEventListener('error', () => image.classList.add('is-unavailable'), { once: true });
+            });
+
+            const filterForm = document.getElementById('links-filter-form');
+            const results = document.getElementById('links-results');
+            const skeleton = document.getElementById('links-skeleton');
+            const content = document.getElementById('links-content');
+
+            filterForm?.addEventListener('submit', () => {
+                results?.setAttribute('aria-busy', 'true');
+                if (skeleton) skeleton.hidden = false;
+                if (content) content.hidden = true;
+            });
+
+            const dialog = document.getElementById('delete-link-dialog');
+            const deleteId = document.getElementById('delete-link-id');
+            const deleteName = document.getElementById('delete-link-name');
+
+            document.querySelectorAll('[data-delete-link]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    if (!dialog || !deleteId || !deleteName) return;
+                    deleteId.value = button.dataset.linkId ?? '';
+                    deleteName.textContent = button.dataset.linkTitle ?? 'this link';
+                    dialog.showModal();
+                });
+            });
+
+            document.getElementById('cancel-delete-link')?.addEventListener('click', () => dialog?.close());
+            dialog?.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+        })();
+    </script>
+}

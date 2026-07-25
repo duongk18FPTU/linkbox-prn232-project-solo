@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using LinkBox.BusinessObjects.Enums;
 
 namespace LinkBox.Services.Helpers;
@@ -7,27 +6,44 @@ public static class PlatformDetector
 {
     public static Platform DetectPlatform(string url)
     {
-        if (string.IsNullOrWhiteSpace(url)) return Platform.Other;
+        if (!UrlNormalizer.TryParseHttpUrl(url, out var uri))
+        {
+            return Platform.Other;
+        }
 
-        url = url.ToLower().Trim();
+        var host = uri.IdnHost;
 
-        if (url.Contains("youtube.com") || url.Contains("youtu.be"))
+        if (IsHostOrSubdomain(host, "youtube.com") || IsHostOrSubdomain(host, "youtu.be"))
         {
             return Platform.YouTube;
         }
-        if (url.Contains("tiktok.com"))
+
+        if (IsHostOrSubdomain(host, "tiktok.com"))
         {
             return Platform.TikTok;
         }
-        if (url.Contains("facebook.com") || url.Contains("fb.watch") || url.Contains("fb.com"))
+
+        if (IsHostOrSubdomain(host, "facebook.com")
+            || IsHostOrSubdomain(host, "fb.watch")
+            || IsHostOrSubdomain(host, "fb.com"))
         {
             return Platform.Facebook;
         }
-        if (url.Contains("instagram.com"))
+
+        if (IsHostOrSubdomain(host, "instagram.com"))
         {
             return Platform.Instagram;
         }
 
+        if (IsHostOrSubdomain(host, "github.com"))
+        {
+            return Platform.GitHub;
+        }
+
         return Platform.Other;
     }
+
+    private static bool IsHostOrSubdomain(string host, string domain) =>
+        host.Equals(domain, StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith($".{domain}", StringComparison.OrdinalIgnoreCase);
 }
