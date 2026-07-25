@@ -1,0 +1,72 @@
+<dialog id="embed-quick-view"
+        class="embed-dialog"
+        aria-labelledby="embed-dialog-title"
+        aria-describedby="embed-dialog-description"
+        data-embed-dialog
+        data-embed-endpoint="@($"{Context.Request.Path}?handler=Embed")">
+    <div class="embed-dialog-surface">
+        <header class="embed-dialog-header">
+            <div class="embed-dialog-heading">
+                <span class="embed-dialog-label">Quick view</span>
+                <h2 id="embed-dialog-title" data-embed-title>Link preview</h2>
+                <p id="embed-dialog-description">Media is loaded only from an approved YouTube or TikTok player.</p>
+            </div>
+            <button class="embed-close-button"
+                    type="button"
+                    aria-label="Close quick view"
+                    data-embed-close>
+                Close
+            </button>
+        </header>
+
+        <div class="embed-stage">
+            <div class="embed-state embed-loading-state"
+                 role="status"
+                 aria-live="polite"
+                 data-embed-state="loading">
+                <span class="embed-skeleton embed-skeleton-media"></span>
+                <span class="embed-skeleton embed-skeleton-line"></span>
+                <span class="embed-skeleton embed-skeleton-line embed-skeleton-line-short"></span>
+                <span class="visually-hidden">Loading preview</span>
+            </div>
+
+            <div class="embed-state embed-message-state"
+                 role="alert"
+                 data-embed-state="error"
+                 hidden>
+                <span class="embed-state-mark" aria-hidden="true">ERR</span>
+                <h3>Preview unavailable</h3>
+                <p data-embed-error>We could not load this preview.</p>
+                <button class="embed-retry-button" type="button" data-embed-retry>Try again</button>
+            </div>
+
+            <div class="embed-state embed-message-state"
+                 role="status"
+                 data-embed-state="unsupported"
+                 hidden>
+                <span class="embed-state-mark" aria-hidden="true">URL</span>
+                <h3>Open on the source site</h3>
+                <p data-embed-unsupported>Inline preview is not available for this link.</p>
+            </div>
+
+            <div class="embed-state embed-player-bezel"
+                 data-embed-state="player"
+                 hidden>
+                <div class="embed-player-slot" data-embed-player></div>
+            </div>
+        </div>
+
+        <footer class="embed-dialog-footer" data-embed-footer hidden>
+            <p data-embed-fallback>
+                If the player reports that this content is unavailable, open the original link.
+            </p>
+            <a class="embed-open-original"
+               href="#"
+               target="_blank"
+               rel="noopener noreferrer"
+               data-embed-original>
+                Open original
+            </a>
+        </footer>
+    </div>
+</dialog>

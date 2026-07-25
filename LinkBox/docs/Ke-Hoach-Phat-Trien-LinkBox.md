@@ -112,12 +112,12 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 6 - Embed Engine / xem tại chỗ
 
-- [ ] Tạo service chuyển URL hỗ trợ thành embed URL hợp lệ.
-- [ ] Hỗ trợ YouTube iframe theo video ID, không đưa raw URL trực tiếp vào HTML.
-- [ ] Hỗ trợ TikTok theo phương án embed được nền tảng cho phép; có nút mở link gốc khi embed thất bại.
-- [ ] Tạo modal/quick-view trên My Links và trang Discover.
-- [ ] Dùng allowlist domain, encode output và CSP phù hợp để hạn chế XSS/clickjacking.
-- [ ] Kiểm thử link hỗ trợ, link không hỗ trợ, video bị xóa/private và giao diện mobile.
+- [x] Tạo service chuyển URL hỗ trợ thành embed URL hợp lệ.
+- [x] Hỗ trợ YouTube iframe theo video ID, không đưa raw URL trực tiếp vào HTML.
+- [x] Hỗ trợ TikTok theo phương án embed được nền tảng cho phép; có nút mở link gốc khi embed thất bại.
+- [x] Tạo modal/quick-view trên My Links và trang Discover.
+- [x] Dùng allowlist domain, encode output và CSP phù hợp để hạn chế XSS/clickjacking.
+- [x] Kiểm thử link hỗ trợ, link không hỗ trợ, video bị xóa/private và giao diện mobile.
 
 ### Giai đoạn 7 - Quyền riêng tư và trang Discover
 

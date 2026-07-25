@@ -7,6 +7,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/links.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/embed-quick-view.css" asp-append-version="true" />
 }
 
 <header class="links-page-header">
@@ -218,6 +219,13 @@ else
                                             <time datetime="@link.CreatedAt.ToString("O")">@link.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time>
                                         </div>
                                         <div class="link-card-actions">
+                                            <button class="link-action"
+                                                    type="button"
+                                                    data-embed-trigger
+                                                    data-embed-id="@link.Id"
+                                                    data-embed-title="@link.Title">
+                                                Quick view
+                                            </button>
                                             <a class="link-action" href="@link.Url" target="_blank" rel="noopener noreferrer">Open</a>
                                             <a class="link-action" asp-page="/Links/Edit" asp-route-id="@link.Id">Edit</a>
                                             <button class="link-action link-action-danger"
@@ -272,7 +280,10 @@ else
     </form>
 </dialog>
 
+<partial name="_EmbedQuickView" />
+
 @section Scripts {
+    <script src="~/js/embed-quick-view.js" asp-append-version="true"></script>
     <script>
         (() => {
             document.querySelectorAll('[data-link-thumbnail]').forEach((image) => {

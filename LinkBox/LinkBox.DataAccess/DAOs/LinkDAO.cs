@@ -59,6 +59,40 @@ public class LinkDAO : GenericDAO<Link>
                 cancellationToken);
     }
 
+    public async Task<Link?> GetAccessibleForEmbedAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                link => link.Id == id
+                    && (link.UserId == userId || link.Visibility == Visibility.Public),
+                cancellationToken);
+    }
+
+    public async Task<PagedResponse<Link>> GetPublicEmbedPageAsync(
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = DbSet
+            .AsNoTracking()
+            .Where(link => link.Visibility == Visibility.Public);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .Include(link => link.Likes)
+            .OrderByDescending(link => link.CreatedAt)
+            .ThenByDescending(link => link.Id)
+            .Skip((pageIndex - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResponse<Link>(items, totalCount, pageIndex, pageSize);
+    }
+
     public async Task<bool> ExistsByUrlAsync(
         int userId,
         string url,

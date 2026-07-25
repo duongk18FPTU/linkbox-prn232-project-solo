@@ -1,0 +1,51 @@
+.discover-page-header {
+    align-items: center;
+}
+
+.discover-scope {
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    border-radius: 8px;
+    background: rgba(6, 78, 59, 0.28);
+    color: #a7f3d0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+}
+
+.discover-card .link-card-body {
+    min-height: 150px;
+}
+
+.discover-visibility {
+    display: block;
+    margin-top: 6px;
+    color: #8fa0b5;
+    font-size: 0.72rem;
+}
+
+.discover-quick-view {
+    border-color: rgba(165, 180, 252, 0.35);
+    border-top-color: rgba(224, 231, 255, 0.56);
+    background: #5558d9;
+    color: #f8fafc;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.discover-quick-view:hover {
+    border-color: rgba(199, 210, 254, 0.58);
+    background: #6467e5;
+    color: #f8fafc;
+}
+
+@media (max-width: 640px) {
+    .discover-page-header {
+        align-items: stretch;
+    }
+
+    .discover-scope {
+        width: fit-content;
+    }
+}

@@ -1,0 +1,153 @@
+@page "/Discover"
+@model LinkBoxRazorPagesClient.Pages.Discover.IndexModel
+@{
+    ViewData["Title"] = "Discover";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/links.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/discover.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/embed-quick-view.css" asp-append-version="true" />
+}
+
+<header class="links-page-header discover-page-header">
+    <div>
+        <h1>Discover</h1>
+        <p>Open public video links in a protected quick view without leaving your LinkBox workspace.</p>
+    </div>
+    <span class="discover-scope">Public links only</span>
+</header>
+
+@if (!string.IsNullOrWhiteSpace(Model.LoadError))
+{
+    <section class="links-state links-state-error" role="alert">
+        <h2>Discover is unavailable</h2>
+        <p>@Model.LoadError</p>
+        <a class="link-button link-button-secondary" asp-page="/Discover/Index">Try again</a>
+    </section>
+}
+else
+{
+    <section id="discover-results"
+             class="links-results discover-results"
+             aria-live="polite"
+             aria-busy="false">
+        <div id="discover-skeleton"
+             class="links-grid links-skeleton"
+             hidden
+             aria-hidden="true">
+            @for (var index = 0; index < 6; index++)
+            {
+                <div class="link-skeleton-card">
+                    <span></span><span></span><span></span>
+                </div>
+            }
+        </div>
+
+        <div id="discover-content">
+            @if (Model.Catalog.Items.Count == 0)
+            {
+                <div class="links-state links-state-empty" role="status">
+                    <div class="links-empty-mark" aria-hidden="true">LB</div>
+                    <h2>No public links yet</h2>
+                    <p>Public links will appear here when LinkBox users choose to share them.</p>
+                    <a class="link-button link-button-secondary" asp-page="/Links/Index">Return to My Links</a>
+                </div>
+            }
+            else
+            {
+                <div class="links-result-meta">
+                    <p>
+                        Showing @((Model.Catalog.PageIndex - 1) * Model.Catalog.PageSize + 1)-@(Math.Min(Model.Catalog.PageIndex * Model.Catalog.PageSize, Model.Catalog.TotalCount))
+                        of @Model.Catalog.TotalCount public links
+                    </p>
+                </div>
+
+                <div class="links-grid" role="list" aria-label="Public links">
+                    @foreach (var link in Model.Catalog.Items)
+                    {
+                        var platformClass = link.PlatformName.ToLowerInvariant();
+                        <article class="link-card discover-card platform-@platformClass" role="listitem">
+                            <div class="link-card-surface">
+                                <div class="link-card-media">
+                                    <div class="link-media-fallback" aria-hidden="true">
+                                        <span>@IndexModel.GetPlatformMark(link.PlatformName)</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(link.ThumbnailUrl))
+                                    {
+                                        <img src="@link.ThumbnailUrl"
+                                             alt="Thumbnail for @link.Title"
+                                             loading="lazy"
+                                             width="480"
+                                             height="270"
+                                             data-link-thumbnail />
+                                    }
+                                    <span class="platform-badge">@link.PlatformName</span>
+                                </div>
+
+                                <div class="link-card-body">
+                                    <div class="link-card-heading">
+                                        <div>
+                                            <h2>@link.Title</h2>
+                                            <span class="discover-visibility">Shared publicly</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="link-card-footer">
+                                        <div class="link-card-stats">
+                                            <span class="like-count">@link.LikeCount @(link.LikeCount == 1 ? "like" : "likes")</span>
+                                            <time datetime="@link.CreatedAt.ToString("O")">@link.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time>
+                                        </div>
+                                        <div class="link-card-actions">
+                                            <button class="link-action discover-quick-view"
+                                                    type="button"
+                                                    data-embed-trigger
+                                                    data-embed-id="@link.Id"
+                                                    data-embed-title="@link.Title">
+                                                Quick view
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                @if (Model.Catalog.TotalPages > 1)
+                {
+                    <nav class="links-pagination" aria-label="Discover pagination">
+                        @if (Model.Catalog.HasPreviousPage)
+                        {
+                            <a asp-page="/Discover/Index"
+                               asp-route-pageIndex="@(Model.Catalog.PageIndex - 1)"
+                               rel="prev"
+                               data-discover-page>
+                                Previous
+                            </a>
+                        }
+
+                        <span>Page @Model.Catalog.PageIndex of @Model.Catalog.TotalPages</span>
+
+                        @if (Model.Catalog.HasNextPage)
+                        {
+                            <a asp-page="/Discover/Index"
+                               asp-route-pageIndex="@(Model.Catalog.PageIndex + 1)"
+                               rel="next"
+                               data-discover-page>
+                                Next
+                            </a>
+                        }
+                    </nav>
+                }
+            }
+        </div>
+    </section>
+}
+
+<partial name="_EmbedQuickView" />
+
+@section Scripts {
+    <script src="~/js/discover.js" asp-append-version="true"></script>
+    <script src="~/js/embed-quick-view.js" asp-append-version="true"></script>
+}

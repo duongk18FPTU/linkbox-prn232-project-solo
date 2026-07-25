@@ -1,5 +1,6 @@
 using LinkBox.BusinessObjects.DTOs.Category;
 using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.Embed;
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBoxRazorPagesClient.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -15,13 +16,16 @@ public class IndexModel : PageModel
 {
     private readonly LinkApiService _linkApiService;
     private readonly CategoryApiService _categoryApiService;
+    private readonly EmbedApiService _embedApiService;
 
     public IndexModel(
         LinkApiService linkApiService,
-        CategoryApiService categoryApiService)
+        CategoryApiService categoryApiService,
+        EmbedApiService embedApiService)
     {
         _linkApiService = linkApiService;
         _categoryApiService = categoryApiService;
+        _embedApiService = embedApiService;
     }
 
     [BindProperty(SupportsGet = true)]
@@ -120,6 +124,46 @@ public class IndexModel : PageModel
         }
 
         return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnGetEmbedAsync(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        if (id < 1)
+        {
+            return new JsonResult(ApiResponse<object>.ErrorResponse("The selected link is invalid."))
+            {
+                StatusCode = StatusCodes.Status400BadRequest
+            };
+        }
+
+        var (preview, isUnauthorized, statusCode, error) =
+            await _embedApiService.GetPreviewAsync(id, cancellationToken);
+
+        if (isUnauthorized)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return new JsonResult(ApiResponse<object>.ErrorResponse("Your session has expired."))
+            {
+                StatusCode = StatusCodes.Status401Unauthorized
+            };
+        }
+
+        if (preview is null)
+        {
+            return new JsonResult(ApiResponse<object>.ErrorResponse(
+                error ?? "We could not load this preview."))
+            {
+                StatusCode = statusCode.HasValue
+                    ? (int)statusCode.Value
+                    : StatusCodes.Status502BadGateway
+            };
+        }
+
+        return new JsonResult(ApiResponse<LinkEmbedPreviewDto>.SuccessResponse(
+            preview,
+            "Embed preview retrieved successfully."));
     }
 
     public Dictionary<string, string> GetPageRoute(int pageIndex)

@@ -7,7 +7,7 @@
     <title>@ViewData["Title"] - LinkBox</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -35,6 +35,10 @@
                        id="categories-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Categories") ? "active" : null)"
                        aria-current="@(currentPath.StartsWithSegments("/Categories") ? "page" : null)">Categories</a>
+                    <a href="/Discover"
+                       id="discover-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Discover") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/Discover") ? "page" : null)">Discover</a>
                     <span class="nav-user-name">@User.Identity.Name</span>
                     <a href="/Auth/Logout" id="logout-link" class="nav-btn nav-btn-ghost">Sign out</a>
                 }
