@@ -42,6 +42,7 @@ builder.Services.AddHttpClient("LinkBoxApi", client =>
 builder.Services.AddScoped<AuthApiService>();
 builder.Services.AddScoped<CategoryApiService>();
 builder.Services.AddScoped<LinkApiService>();
+builder.Services.AddScoped<EmbedApiService>();
 
 // HttpContextAccessor for accessing current user in services
 builder.Services.AddHttpContextAccessor();
@@ -54,6 +55,28 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
+
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "script-src 'self' 'unsafe-inline'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+            "font-src 'self' https://fonts.gstatic.com; " +
+            "img-src 'self' data: https://img.youtube.com; " +
+            "connect-src 'self'; " +
+            "frame-src https://www.youtube-nocookie.com https://www.tiktok.com; " +
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+        context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

@@ -11,6 +11,14 @@ public interface ILinkRepository
     Task<Link?> GetByIdAsync(int id);
     Task<Link?> GetByIdWithDetailsAsync(int id);
     Task<Link?> GetOwnedByIdWithDetailsAsync(int id, int userId, CancellationToken cancellationToken = default);
+    Task<Link?> GetAccessibleForEmbedAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task<PagedResponse<Link>> GetPublicEmbedPageAsync(
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken = default);
     Task<bool> ExistsByUrlAsync(
         int userId,
         string url,

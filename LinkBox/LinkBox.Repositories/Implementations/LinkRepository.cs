@@ -24,6 +24,16 @@ public class LinkRepository : ILinkRepository
         int userId,
         CancellationToken cancellationToken = default) =>
         await _linkDAO.GetOwnedByIdWithDetailsAsync(id, userId, cancellationToken);
+    public async Task<Link?> GetAccessibleForEmbedAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        await _linkDAO.GetAccessibleForEmbedAsync(id, userId, cancellationToken);
+    public async Task<PagedResponse<Link>> GetPublicEmbedPageAsync(
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken = default) =>
+        await _linkDAO.GetPublicEmbedPageAsync(pageIndex, pageSize, cancellationToken);
     public async Task<bool> ExistsByUrlAsync(
         int userId,
         string url,
