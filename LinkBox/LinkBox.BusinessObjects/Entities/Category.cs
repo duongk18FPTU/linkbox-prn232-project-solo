@@ -19,6 +19,7 @@ public class Category
     public int UserId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 
     // Navigation properties
     public virtual User User { get; set; } = null!;

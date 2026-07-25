@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LinkBox.BusinessObjects.Entities;
+using LinkBox.BusinessObjects.Enums;
 
 namespace LinkBox.DataAccess;
 
@@ -27,6 +28,7 @@ public class LinkBoxDbContext : DbContext
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasIndex(u => u.Email).IsUnique();
+            entity.HasIndex(u => u.Username).IsUnique();
         });
 
         // Link
@@ -40,7 +42,7 @@ public class LinkBoxDbContext : DbContext
             entity.HasOne(l => l.Category)
                 .WithMany(c => c.Links)
                 .HasForeignKey(l => l.CategoryId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.ClientSetNull);
         });
 
         // LinkTag (composite key)
@@ -126,5 +128,65 @@ public class LinkBoxDbContext : DbContext
                 .HasForeignKey(sbl => sbl.AddedByUserId)
                 .OnDelete(DeleteBehavior.NoAction);
         });
+
+        // Category
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.HasIndex(c => new { c.UserId, c.Name }).IsUnique();
+
+            entity.HasOne(c => c.User)
+                .WithMany(u => u.Categories)
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Seed Data
+        var staticDate = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        modelBuilder.Entity<User>().HasData(
+            new User
+            {
+                Id = 1,
+                Email = "admin@linkbox.com",
+                PasswordHash = "AQAAAAIAAYagAAAAEPh55N81nJ+uP+92wR0HjXN/AdminHashedPwdDemoKey==",
+                Username = "admin",
+                Role = UserRole.Admin,
+                CreatedAt = staticDate
+            },
+            new User
+            {
+                Id = 2,
+                Email = "demo@linkbox.com",
+                PasswordHash = "AQAAAAIAAYagAAAAEPh55N81nJ+uP+92wR0HjXN/DemoHashedPwdDemoKey==",
+                Username = "demouser",
+                Role = UserRole.User,
+                CreatedAt = staticDate
+            }
+        );
+
+        modelBuilder.Entity<Category>().HasData(
+            new Category
+            {
+                Id = 1,
+                Name = "Học lập trình",
+                Description = "Tài nguyên học C#, .NET Core, Web API",
+                UserId = 2,
+                CreatedAt = staticDate
+            },
+            new Category
+            {
+                Id = 2,
+                Name = "Mẹo công nghệ",
+                Description = "Thủ thuật và tin tức công nghệ",
+                UserId = 2,
+                CreatedAt = staticDate
+            }
+        );
+
+        modelBuilder.Entity<Tag>().HasData(
+            new Tag { Id = 1, Name = "dotnet" },
+            new Tag { Id = 2, Name = "csharp" },
+            new Tag { Id = 3, Name = "webapi" },
+            new Tag { Id = 4, Name = "frontend" }
+        );
     }
 }

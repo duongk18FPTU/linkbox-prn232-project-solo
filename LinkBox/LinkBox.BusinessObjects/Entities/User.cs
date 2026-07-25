@@ -16,8 +16,8 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
 
     [Required]
-    [MaxLength(100)]
-    public string FullName { get; set; } = string.Empty;
+    [MaxLength(50)]
+    public string Username { get; set; } = string.Empty;
 
     [MaxLength(500)]
     public string? AvatarUrl { get; set; }
@@ -25,6 +25,7 @@ public class User
     public UserRole Role { get; set; } = UserRole.User;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 
     // Navigation properties
     public virtual ICollection<Link> Links { get; set; } = new List<Link>();

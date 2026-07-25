@@ -13,7 +13,7 @@ public class LinkResponseDto
     public string? ThumbnailUrl { get; set; }
     public Visibility Visibility { get; set; }
     public int UserId { get; set; }
-    public string UserFullName { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
     public int? CategoryId { get; set; }
     public string? CategoryName { get; set; }
     public List<string> Tags { get; set; } = new();

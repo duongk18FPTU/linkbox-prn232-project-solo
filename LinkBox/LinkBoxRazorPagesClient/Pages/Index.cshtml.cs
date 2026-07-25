@@ -1,20 +1,28 @@
-using Microsoft.AspNetCore.Mvc;
+using LinkBox.BusinessObjects.DTOs.Category;
+using LinkBoxRazorPagesClient.Services;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace LinkBoxRazorPagesClient.Pages
+namespace LinkBoxRazorPagesClient.Pages;
+
+public class IndexModel : PageModel
 {
-    public class IndexModel : PageModel
+    private readonly CategoryApiService _categoryApiService;
+
+    public IndexModel(CategoryApiService categoryApiService)
     {
-        private readonly ILogger<IndexModel> _logger;
+        _categoryApiService = categoryApiService;
+    }
 
-        public IndexModel(ILogger<IndexModel> logger)
+    public int TotalCategories { get; private set; }
+    public bool IsAuthenticated => User.Identity?.IsAuthenticated == true;
+    public string UserName => User.Identity?.Name ?? "User";
+
+    public async Task OnGetAsync()
+    {
+        if (IsAuthenticated)
         {
-            _logger = logger;
-        }
-
-        public void OnGet()
-        {
-
+            var (categories, _, _) = await _categoryApiService.GetCategoriesAsync();
+            TotalCategories = categories?.Count ?? 0;
         }
     }
 }

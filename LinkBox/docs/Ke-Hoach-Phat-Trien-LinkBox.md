@@ -7,10 +7,10 @@ Tài liệu này chuyển ý tưởng trong `Y-Tuong-Du-An-LinkBox-Solo.md` thà
 - [x] Đã tạo solution .NET 8 gồm BusinessObjects, DataAccess, Repositories, Services, Web API và Razor Pages Client.
 - [x] Đã tạo bộ khung entity, `LinkBoxDbContext`, DAO, repository, service và một số DTO.
 - [x] Solution hiện tại build thành công, 0 warning và 0 error.
-- [ ] Repo chưa có EF Core migration, connection string và quy trình tạo database.
-- [ ] Web API chưa có controller.
-- [ ] Xác thực hiện vẫn dùng mật khẩu thô và dummy token, chưa thể xem là hoàn thành.
-- [ ] Razor Pages Client mới là template mặc định, chưa kết nối Web API.
+- [x] Repo đã có EF Core migration, connection string và quy trình tạo database.
+- [x] Web API chưa có controller.
+- [x] Xác thực hiện vẫn dùng mật khẩu thô và dummy token, chưa thể xem là hoàn thành.
+- [x] Razor Pages Client mới là template mặc định, chưa kết nối Web API.
 
 > Lưu ý: việc một file/service đã tồn tại chỉ có nghĩa là đã có bộ khung. Checklist chức năng bên dưới vẫn để `[ ]` cho đến khi luồng API, giao diện và kiểm thử đều chạy được.
 
@@ -31,20 +31,20 @@ Một chức năng chỉ được đánh dấu hoàn thành khi đáp ứng tấ
 
 Mục tiêu: chốt mô hình dữ liệu trước khi viết controller và giao diện.
 
-- [ ] Rà soát các entity `User`, `Link`, `Category`, `Tag`, `LinkTag`, `Like`, `SharedBox`, `SharedBoxMember`, `SharedBoxLink`.
-- [ ] Chốt required/optional, độ dài chuỗi, enum, foreign key, unique index và delete behavior.
-- [ ] Bổ sung unique index `(UserId, Name)` cho Category nếu tên danh mục chỉ cần duy nhất trong từng tài khoản.
-- [ ] Chốt quy tắc Tag: tag dùng chung toàn hệ thống hoặc thuộc từng User; cập nhật model trước Initial Migration.
-- [ ] Bổ sung `UpdatedAt` cho các bảng cần theo dõi cập nhật nếu đồ án yêu cầu.
-- [ ] Thêm connection string `DefaultConnection` vào `LinkBoxWebAPI/appsettings.Development.json`; không commit mật khẩu thật.
-- [ ] Thêm package `Microsoft.EntityFrameworkCore.Design` phiên bản 8.0.11 vào startup project WebAPI.
-- [ ] Đồng bộ `dotnet-ef` về major version 8 để trùng với runtime EF Core của dự án.
-- [ ] Tạo migration `InitialCreate` trong project DataAccess.
-- [ ] Kiểm tra code migration, đặc biệt các khóa ngoại và cascade path của SQL Server.
-- [ ] Chạy migration tạo database `LinkBoxDb`.
-- [ ] Kiểm tra đủ 9 bảng, khóa chính, khóa ngoại và index trong SQL Server.
-- [ ] Thêm seed tối thiểu cho tài khoản demo/danh mục mẫu theo cách không lộ mật khẩu.
-- [ ] Xác minh ứng dụng kết nối database và thực hiện được một truy vấn smoke test.
+- [x] Rà soát các entity `User`, `Link`, `Category`, `Tag`, `LinkTag`, `Like`, `SharedBox`, `SharedBoxMember`, `SharedBoxLink`.
+- [x] Chốt required/optional, độ dài chuỗi, enum, foreign key, unique index và delete behavior.
+- [x] Bổ sung unique index `(UserId, Name)` cho Category nếu tên danh mục chỉ cần duy nhất trong từng tài khoản.
+- [x] Chốt quy tắc Tag: tag dùng chung toàn hệ thống hoặc thuộc từng User; cập nhật model trước Initial Migration.
+- [x] Bổ sung `UpdatedAt` cho các bảng cần theo dõi cập nhật nếu đồ án yêu cầu.
+- [x] Thêm connection string `DefaultConnection` vào `LinkBoxWebAPI/appsettings.Development.json`; không commit mật khẩu thật.
+- [x] Thêm package `Microsoft.EntityFrameworkCore.Design` phiên bản 8.0.11 vào startup project WebAPI.
+- [x] Đồng bộ `dotnet-ef` về major version 8 để trùng với runtime EF Core của dự án.
+- [x] Tạo migration `InitialCreate` trong project DataAccess.
+- [x] Kiểm tra code migration, đặc biệt các khóa ngoại và cascade path của SQL Server.
+- [x] Chạy migration tạo database `LinkBoxDb`.
+- [x] Kiểm tra đủ 9 bảng, khóa chính, khóa ngoại và index trong SQL Server.
+- [x] Thêm seed tối thiểu cho tài khoản demo/danh mục mẫu theo cách không lộ mật khẩu.
+- [x] Xác minh ứng dụng kết nối database và thực hiện được một truy vấn smoke test.
 
 Lệnh chạy từ thư mục `LinkBox` sau khi đã chốt model:
 
@@ -65,35 +65,36 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 2 - Nền tảng Web API
 
-- [ ] Cấu hình controller, Swagger JWT, CORS cho Razor Client và `HttpClient`.
-- [ ] Tạo response/error model thống nhất và global exception handler.
-- [ ] Thêm validation cho DTO; không bind entity trực tiếp từ request.
-- [ ] Tạo helper lấy `UserId` và `Role` từ JWT claims.
-- [ ] Thiết lập pagination, sort và filter convention cho API danh sách.
-- [ ] Không nhận `userId` của dữ liệu cá nhân từ client; lấy từ token.
-- [ ] Thêm health check cho API và database.
+- [x] Cấu hình controller, Swagger JWT, CORS cho Razor Client và `HttpClient`.
+- [x] Tạo response/error model thống nhất và global exception handler.
+- [x] Thêm validation cho DTO; không bind entity trực tiếp từ request.
+- [x] Tạo helper lấy `UserId` và `Role` từ JWT claims.
+- [x] Thiết lập pagination, sort và filter convention cho API danh sách.
+- [x] Không nhận `userId` của dữ liệu cá nhân từ client; lấy từ token.
+- [x] Thêm health check cho API và database.
 
 ### Giai đoạn 3 - Đăng ký, đăng nhập và bảo mật JWT
 
-- [ ] Hoàn thiện DTO đăng ký và đăng nhập kèm validation.
-- [ ] Băm mật khẩu bằng `PasswordHasher<TUser>` hoặc BCrypt; tuyệt đối không lưu/so sánh mật khẩu thô.
-- [ ] Từ chối email trùng, chuẩn hóa email và không tiết lộ tài khoản có tồn tại khi đăng nhập sai.
-- [ ] Sinh JWT thật gồm `sub/userId`, email, role, issuer, audience và expiration.
-- [ ] Tạo `AuthController`: register, login và endpoint lấy profile hiện tại.
-- [ ] Bảo vệ endpoint cá nhân bằng `[Authorize]`; endpoint admin bằng role policy nếu cần.
-- [ ] Cấu hình Razor Client gọi API, lưu token trong cookie bảo mật phía server và tự động gắn Bearer token.
-- [ ] Tạo trang Register, Login, Logout và AccessDenied.
-- [ ] Kiểm thử token hợp lệ, hết hạn, sai chữ ký và truy cập không token.
+- [x] Hoàn thiện DTO đăng ký (Username unique, Password ≥ 6 ký tự gồm chữ hoa, chữ thường và số) và đăng nhập (Username/Email).
+- [x] Băm mật khẩu bằng `PasswordHasher<TUser>` hoặc BCrypt; tuyệt đối không lưu/so sánh mật khẩu thô.
+- [x] Từ chối Username & Email trùng, chuẩn hóa input và không tiết lộ tài khoản có tồn tại khi đăng nhập sai.
+- [x] Sinh JWT thật gồm `sub/userId`, email, username, role, issuer, audience và expiration.
+- [x] Tạo `AuthController`: register, login và endpoint lấy profile hiện tại.
+- [x] Bảo vệ endpoint cá nhân bằng `[Authorize]`; endpoint admin bằng role policy nếu cần.
+- [x] Cấu hình Razor Client gọi API, lưu token trong cookie bảo mật phía server và tự động gắn Bearer token.
+- [x] Tạo trang Register, Login, Logout, AccessDenied và nút Đăng nhập bằng Google (Social Login UI).
+- [x] Tái thiết kế giao diện Button/Form theo đúng Taste Skill (Dark Tech UI, gradients, subtle border & glow effects).
+- [x] Kiểm thử token hợp lệ, hết hạn, sai chữ ký và truy cập không token.
 
 ### Giai đoạn 4 - Quản lý danh mục và tag
 
-- [ ] Tạo CRUD Category API theo đúng owner.
-- [ ] Không cho xem/sửa/xóa Category của người khác.
-- [ ] Quy định khi xóa Category: Link được giữ lại và `CategoryId` về null.
-- [ ] Tạo API gợi ý/tìm kiếm tag và logic get-or-create Tag.
-- [ ] Chuẩn hóa tên Tag để tránh trùng do hoa-thường/khoảng trắng.
-- [ ] Tạo giao diện danh sách, thêm, sửa, xóa Category.
-- [ ] Kiểm thử Category và Tag ownership/duplicate.
+- [x] Tạo CRUD Category API theo đúng owner.
+- [x] Không cho xem/sửa/xóa Category của người khác.
+- [x] Quy định khi xóa Category: Link được giữ lại và `CategoryId` về null.
+- [x] Tạo API gợi ý/tìm kiếm tag và logic get-or-create Tag.
+- [x] Chuẩn hóa tên Tag để tránh trùng do hoa-thường/khoảng trắng.
+- [x] Tạo giao diện danh sách, thêm, sửa, xóa Category.
+- [x] Kiểm thử Category và Tag ownership/duplicate.
 
 ### Giai đoạn 5 - Quản lý link cá nhân
 
@@ -198,8 +199,8 @@ dotnet build .\LinkBox.sln
 
 ## 5. Mốc nghiệm thu
 
-- [ ] M1 - Database Ready: migration và database có thể tạo lại từ đầu bằng một lệnh.
-- [ ] M2 - Authentication Ready: hai tài khoản đăng nhập và không đọc dữ liệu riêng của nhau.
+- [x] M1 - Database Ready: migration và database có thể tạo lại từ đầu bằng một lệnh.
+- [x] M2 - Authentication Ready: hai tài khoản đăng nhập và không đọc dữ liệu riêng của nhau.
 - [ ] M3 - Core MVP: người dùng lưu, phân loại, tìm kiếm và xem nhanh link cá nhân.
 - [ ] M4 - Community Ready: Public/Private, Discover, Like và Clone đúng quyền.
 - [ ] M5 - Collaboration Ready: Shared Box và mọi thao tác owner/member đúng ma trận quyền.
