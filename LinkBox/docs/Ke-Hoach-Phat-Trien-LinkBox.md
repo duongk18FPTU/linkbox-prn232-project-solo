@@ -98,17 +98,17 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 5 - Quản lý link cá nhân
 
-- [ ] Hoàn thiện DTO create, update, detail và list item.
-- [ ] Validate URL chỉ chấp nhận `http/https`, giới hạn độ dài và xử lý URL không hợp lệ.
-- [ ] Tự động nhận diện YouTube, TikTok, Facebook, Instagram và Other từ hostname an toàn.
-- [ ] Trích video ID YouTube và tạo thumbnail URL; có fallback khi không lấy được.
-- [ ] Tạo CRUD Link API, chỉ owner được xem/sửa/xóa link Private.
-- [ ] Gắn/đổi Category và đồng bộ tập Tag khi tạo/cập nhật Link.
-- [ ] Tạo API danh sách có pagination, tìm kiếm keyword, Category, Tag, Platform và Visibility.
-- [ ] Tạo Razor Pages dạng card grid cho My Links.
-- [ ] Tạo trang/form thêm và sửa Link; hỗ trợ URL được điền sẵn từ query string.
-- [ ] Tạo xác nhận xóa, empty state và thông báo kết quả.
-- [ ] Kiểm thử ownership, filter kết hợp, URL trùng và thumbnail fallback.
+- [x] Hoàn thiện DTO create, update, detail và list item.
+- [x] Validate URL chỉ chấp nhận `http/https`, giới hạn độ dài và xử lý URL không hợp lệ.
+- [x] Tự động nhận diện YouTube, TikTok, Facebook, Instagram và Other từ hostname an toàn.
+- [x] Trích video ID YouTube và tạo thumbnail URL; có fallback khi không lấy được.
+- [x] Tạo CRUD Link API, chỉ owner được xem/sửa/xóa link Private.
+- [x] Gắn/đổi Category và đồng bộ tập Tag khi tạo/cập nhật Link.
+- [x] Tạo API danh sách có pagination, tìm kiếm keyword, Category, Tag, Platform và Visibility.
+- [x] Tạo Razor Pages dạng card grid cho My Links.
+- [x] Tạo trang/form thêm và sửa Link; hỗ trợ URL được điền sẵn từ query string.
+- [x] Tạo xác nhận xóa, empty state và thông báo kết quả.
+- [x] Kiểm thử ownership, filter kết hợp, URL trùng và thumbnail fallback.
 
 ### Giai đoạn 6 - Embed Engine / xem tại chỗ
 

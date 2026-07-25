@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 
@@ -43,6 +45,90 @@ public class LinkDAO : GenericDAO<Link>
             .FirstOrDefaultAsync(l => l.Id == id);
     }
 
+    public async Task<Link?> GetOwnedByIdWithDetailsAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .Include(l => l.Category)
+            .Include(l => l.LinkTags).ThenInclude(lt => lt.Tag)
+            .Include(l => l.Likes)
+            .FirstOrDefaultAsync(
+                l => l.Id == id && l.UserId == userId,
+                cancellationToken);
+    }
+
+    public async Task<bool> ExistsByUrlAsync(
+        int userId,
+        string url,
+        int? excludeId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = DbSet.Where(l => l.UserId == userId && l.Url == url);
+        if (excludeId.HasValue)
+        {
+            query = query.Where(l => l.Id != excludeId.Value);
+        }
+
+        return await query.AnyAsync(cancellationToken);
+    }
+
+    public async Task<PagedResponse<Link>> GetOwnedPageAsync(
+        int userId,
+        LinkFilterDto filter,
+        CancellationToken cancellationToken = default)
+    {
+        var query = DbSet
+            .AsNoTracking()
+            .Where(l => l.UserId == userId);
+
+        var keyword = filter.SearchKeyword?.Trim();
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            query = query.Where(l =>
+                l.Title.Contains(keyword)
+                || l.Url.Contains(keyword)
+                || (l.Note != null && l.Note.Contains(keyword)));
+        }
+
+        if (filter.CategoryId.HasValue)
+        {
+            query = query.Where(l => l.CategoryId == filter.CategoryId.Value);
+        }
+
+        var tag = filter.Tag?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            query = query.Where(l => l.LinkTags.Any(lt => lt.Tag.Name == tag));
+        }
+
+        if (filter.Platform.HasValue)
+        {
+            query = query.Where(l => l.Platform == filter.Platform.Value);
+        }
+
+        if (filter.Visibility.HasValue)
+        {
+            query = query.Where(l => l.Visibility == filter.Visibility.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        query = ApplySort(query, filter.SortBy, filter.IsDescending);
+
+        var items = await query
+            .Include(l => l.Category)
+            .Include(l => l.LinkTags).ThenInclude(lt => lt.Tag)
+            .Include(l => l.Likes)
+            .AsSplitQuery()
+            .Skip((filter.PageIndex - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResponse<Link>(items, totalCount, filter.PageIndex, filter.PageSize);
+    }
+
     public async Task<List<Link>> SearchAsync(int userId, string? keyword, int? categoryId, Platform? platform)
     {
         var query = DbSet
@@ -67,5 +153,27 @@ public class LinkDAO : GenericDAO<Link>
         }
 
         return await query.OrderByDescending(l => l.CreatedAt).ToListAsync();
+    }
+
+    private static IQueryable<Link> ApplySort(
+        IQueryable<Link> query,
+        string? sortBy,
+        bool isDescending)
+    {
+        return sortBy?.Trim().ToLowerInvariant() switch
+        {
+            "title" => isDescending
+                ? query.OrderByDescending(l => l.Title).ThenByDescending(l => l.Id)
+                : query.OrderBy(l => l.Title).ThenBy(l => l.Id),
+            "platform" => isDescending
+                ? query.OrderByDescending(l => l.Platform).ThenByDescending(l => l.CreatedAt)
+                : query.OrderBy(l => l.Platform).ThenByDescending(l => l.CreatedAt),
+            "updatedat" => isDescending
+                ? query.OrderByDescending(l => l.UpdatedAt ?? l.CreatedAt).ThenByDescending(l => l.Id)
+                : query.OrderBy(l => l.UpdatedAt ?? l.CreatedAt).ThenBy(l => l.Id),
+            _ => isDescending
+                ? query.OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)
+                : query.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id)
+        };
     }
 }

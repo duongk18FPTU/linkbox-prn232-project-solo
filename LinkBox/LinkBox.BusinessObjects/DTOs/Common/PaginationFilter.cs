@@ -22,7 +22,10 @@ public class PaginationFilter
         set => _pageSize = value > MaxPageSize ? MaxPageSize : (value < 1 ? 10 : value);
     }
 
+    [MaxLength(200, ErrorMessage = "Search keyword must not exceed 200 characters.")]
     public string? SearchKeyword { get; set; }
+
+    [MaxLength(30, ErrorMessage = "Sort field must not exceed 30 characters.")]
     public string? SortBy { get; set; }
     public bool IsDescending { get; set; } = false;
 }

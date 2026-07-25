@@ -27,7 +27,7 @@ public class TagService : ITagService
         var result = new List<TagDto>();
         foreach (var name in tagNames.Where(n => !string.IsNullOrWhiteSpace(n)))
         {
-            var tag = await _tagRepository.GetOrCreateAsync(name);
+            var tag = await _tagRepository.GetOrCreateAsync(name.Trim().ToLowerInvariant());
             result.Add(new TagDto { Id = tag.Id, Name = tag.Name });
         }
         return result;

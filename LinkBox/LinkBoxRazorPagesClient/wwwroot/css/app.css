@@ -37,13 +37,32 @@ body.app-body {
     background-color: var(--bg-base);
     background-image: 
         radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(192, 132, 252, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.10) 0px, transparent 50%),
         radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.05) 0px, transparent 60%),
         radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
     background-attachment: fixed;
     color: var(--text-primary);
-    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.skip-link {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 300;
+    transform: translateY(-160%);
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #e0e7ff;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
 }
 
 /* ── Header / Nav ─────────────────────────── */
@@ -76,10 +95,22 @@ body.app-body {
 }
 
 .brand-icon {
-    font-size: 22px;
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(129, 140, 248, 0.46);
+    border-top-color: rgba(224, 231, 255, 0.72);
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.14);
+    color: #c7d2fe;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
     line-height: 1;
-    filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.6));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .brand-name {
@@ -133,6 +164,18 @@ body.app-body {
     border-color: rgba(255, 255, 255, 0.08);
 }
 
+.nav-btn-ghost.active {
+    color: #e0e7ff;
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(129, 140, 248, 0.22);
+}
+
+.brand-link:focus-visible,
+.nav-btn:focus-visible {
+    outline: 3px solid rgba(129, 140, 248, 0.42);
+    outline-offset: 3px;
+}
+
 .nav-btn-primary {
     background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
     border: 1px solid rgba(129, 140, 248, 0.3);
@@ -168,6 +211,23 @@ body.app-body {
 
     .nav-user-name {
         display: none;
+    }
+
+    .nav-actions {
+        gap: 4px;
+    }
+
+    .nav-btn {
+        padding: 7px 9px;
+        font-size: 12.5px;
+    }
+
+    .brand-link {
+        gap: 7px;
+    }
+
+    .brand-name {
+        font-size: 16px;
     }
 }
 

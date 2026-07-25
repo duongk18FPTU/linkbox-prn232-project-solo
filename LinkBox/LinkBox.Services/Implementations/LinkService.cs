@@ -1,159 +1,307 @@
+using LinkBox.BusinessObjects.DTOs.Common;
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 using LinkBox.Repositories.Interfaces;
-using LinkBox.Services.Interfaces;
+using LinkBox.Services.Exceptions;
 using LinkBox.Services.Helpers;
+using LinkBox.Services.Interfaces;
 
 namespace LinkBox.Services.Implementations;
 
 public class LinkService : ILinkService
 {
+    private const int MaxTagCount = 20;
+
     private readonly ILinkRepository _linkRepository;
-    private readonly ILikeRepository _likeRepository;
     private readonly ITagRepository _tagRepository;
     private readonly ICategoryRepository _categoryRepository;
 
     public LinkService(
         ILinkRepository linkRepository,
-        ILikeRepository likeRepository,
         ITagRepository tagRepository,
         ICategoryRepository categoryRepository)
     {
         _linkRepository = linkRepository;
-        _likeRepository = likeRepository;
         _tagRepository = tagRepository;
         _categoryRepository = categoryRepository;
     }
 
-    public async Task<List<LinkResponseDto>> GetUserLinksAsync(int userId)
+    public async Task<PagedResponse<LinkListItemDto>> GetUserLinksAsync(
+        int userId,
+        LinkFilterDto filter,
+        CancellationToken cancellationToken = default)
     {
-        var links = await _linkRepository.GetByUserIdAsync(userId);
-        return links.Select(l => MapToResponseDto(l, userId)).ToList();
+        var page = await _linkRepository.GetOwnedPageAsync(userId, filter, cancellationToken);
+        return new PagedResponse<LinkListItemDto>(
+            page.Items.Select(MapToListItem).ToList(),
+            page.TotalCount,
+            page.PageIndex,
+            page.PageSize);
     }
 
-    public async Task<List<LinkResponseDto>> GetPublicLinksAsync(int currentUserId)
+    public async Task<LinkDetailDto> GetLinkByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var links = await _linkRepository.GetPublicLinksAsync();
-        return links.Select(l => MapToResponseDto(l, currentUserId)).ToList();
+        var link = await GetOwnedLinkOrThrowAsync(id, userId, cancellationToken);
+        return MapToDetail(link);
     }
 
-    public async Task<LinkResponseDto?> GetLinkByIdAsync(int id, int currentUserId)
+    public async Task<LinkDetailDto> CreateLinkAsync(
+        LinkCreateDto createDto,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var link = await _linkRepository.GetByIdWithDetailsAsync(id);
-        if (link == null) return null;
-        return MapToResponseDto(link, currentUserId);
-    }
+        var normalizedUrl = NormalizeUrlOrThrow(createDto.Url);
+        var title = NormalizeTitle(createDto.Title);
+        var tags = NormalizeTags(createDto.Tags);
 
-    public async Task<LinkResponseDto> CreateLinkAsync(LinkCreateDto createDto, int userId)
-    {
-        var platform = PlatformDetector.DetectPlatform(createDto.Url);
-        var thumbnailUrl = platform == Platform.YouTube ? ThumbnailExtractor.GetYouTubeThumbnail(createDto.Url) : null;
+        ValidateVisibility(createDto.Visibility);
+        await ValidateCategoryOwnershipAsync(createDto.CategoryId, userId);
 
-        var link = new Link
+        if (await _linkRepository.ExistsByUrlAsync(
+            userId,
+            normalizedUrl,
+            cancellationToken: cancellationToken))
         {
-            Url = createDto.Url,
-            Title = createDto.Title,
-            Note = createDto.Note,
-            Platform = platform,
-            ThumbnailUrl = thumbnailUrl,
-            Visibility = createDto.Visibility,
-            UserId = userId,
-            CategoryId = createDto.CategoryId
-        };
-
-        if (createDto.Tags != null && createDto.Tags.Any())
-        {
-            foreach (var tagName in createDto.Tags)
-            {
-                var tag = await _tagRepository.GetOrCreateAsync(tagName);
-                link.LinkTags.Add(new LinkTag { Tag = tag });
-            }
+            throw new BadRequestException("This URL is already saved in My Links.");
         }
 
-        var createdLink = await _linkRepository.CreateAsync(link);
-        // Refresh details for mapping
-        var details = await _linkRepository.GetByIdWithDetailsAsync(createdLink.Id);
-        return MapToResponseDto(details ?? createdLink, userId);
+        var platform = PlatformDetector.DetectPlatform(normalizedUrl);
+        var link = new Link
+        {
+            Url = normalizedUrl,
+            Title = title,
+            Note = NormalizeNote(createDto.Note),
+            Platform = platform,
+            ThumbnailUrl = platform == Platform.YouTube
+                ? ThumbnailExtractor.GetYouTubeThumbnail(normalizedUrl)
+                : null,
+            Visibility = createDto.Visibility,
+            UserId = userId,
+            CategoryId = createDto.CategoryId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        foreach (var tagName in tags)
+        {
+            var tag = await _tagRepository.GetOrCreateAsync(tagName);
+            link.LinkTags.Add(new LinkTag { Tag = tag });
+        }
+
+        var created = await _linkRepository.CreateAsync(link);
+        var details = await _linkRepository.GetOwnedByIdWithDetailsAsync(
+            created.Id,
+            userId,
+            cancellationToken);
+
+        return MapToDetail(details ?? created);
     }
 
-    public async Task<bool> UpdateLinkAsync(int id, LinkUpdateDto updateDto, int userId)
+    public async Task<LinkDetailDto> UpdateLinkAsync(
+        int id,
+        LinkUpdateDto updateDto,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var link = await _linkRepository.GetByIdWithDetailsAsync(id);
-        if (link == null || link.UserId != userId) return false;
+        var link = await GetOwnedLinkOrThrowAsync(id, userId, cancellationToken);
+        var normalizedUrl = NormalizeUrlOrThrow(updateDto.Url);
+        var tags = NormalizeTags(updateDto.Tags);
 
-        if (updateDto.Title != null) link.Title = updateDto.Title;
-        if (updateDto.Note != null) link.Note = updateDto.Note;
-        if (updateDto.Visibility.HasValue) link.Visibility = updateDto.Visibility.Value;
-        if (updateDto.CategoryId.HasValue) link.CategoryId = updateDto.CategoryId == 0 ? null : updateDto.CategoryId;
+        ValidateVisibility(updateDto.Visibility);
+        await ValidateCategoryOwnershipAsync(updateDto.CategoryId, userId);
 
-        if (updateDto.Tags != null)
+        if (await _linkRepository.ExistsByUrlAsync(
+            userId,
+            normalizedUrl,
+            excludeId: id,
+            cancellationToken))
         {
-            link.LinkTags.Clear();
-            foreach (var tagName in updateDto.Tags)
-            {
-                var tag = await _tagRepository.GetOrCreateAsync(tagName);
-                link.LinkTags.Add(new LinkTag { Tag = tag });
-            }
+            throw new BadRequestException("This URL is already saved in My Links.");
+        }
+
+        link.Url = normalizedUrl;
+        link.Title = NormalizeTitle(updateDto.Title);
+        link.Note = NormalizeNote(updateDto.Note);
+        link.Platform = PlatformDetector.DetectPlatform(normalizedUrl);
+        link.ThumbnailUrl = link.Platform == Platform.YouTube
+            ? ThumbnailExtractor.GetYouTubeThumbnail(normalizedUrl)
+            : null;
+        link.Visibility = updateDto.Visibility;
+        link.CategoryId = updateDto.CategoryId;
+        link.UpdatedAt = DateTime.UtcNow;
+
+        var resolvedTags = new List<Tag>();
+        foreach (var tagName in tags)
+        {
+            var tag = await _tagRepository.GetOrCreateAsync(tagName);
+            resolvedTags.Add(tag);
+        }
+
+        var desiredTagIds = resolvedTags.Select(tag => tag.Id).ToHashSet();
+        foreach (var existing in link.LinkTags.Where(lt => !desiredTagIds.Contains(lt.TagId)).ToList())
+        {
+            link.LinkTags.Remove(existing);
+        }
+
+        var existingTagIds = link.LinkTags.Select(lt => lt.TagId).ToHashSet();
+        foreach (var tag in resolvedTags.Where(tag => !existingTagIds.Contains(tag.Id)))
+        {
+            link.LinkTags.Add(new LinkTag { LinkId = link.Id, Tag = tag, TagId = tag.Id });
         }
 
         await _linkRepository.UpdateAsync(link);
-        return true;
+
+        var details = await _linkRepository.GetOwnedByIdWithDetailsAsync(
+            id,
+            userId,
+            cancellationToken);
+
+        return MapToDetail(details ?? link);
     }
 
-    public async Task<bool> DeleteLinkAsync(int id, int userId)
+    public async Task DeleteLinkAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var link = await _linkRepository.GetByIdAsync(id);
-        if (link == null || link.UserId != userId) return false;
-
+        var link = await GetOwnedLinkOrThrowAsync(id, userId, cancellationToken);
         await _linkRepository.DeleteAsync(link);
-        return true;
     }
 
-    public async Task<List<LinkResponseDto>> SearchLinksAsync(int userId, string? keyword, int? categoryId, Platform? platform)
+    private async Task<Link> GetOwnedLinkOrThrowAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken)
     {
-        var links = await _linkRepository.SearchAsync(userId, keyword, categoryId, platform);
-        return links.Select(l => MapToResponseDto(l, userId)).ToList();
+        return await _linkRepository.GetOwnedByIdWithDetailsAsync(id, userId, cancellationToken)
+            ?? throw new NotFoundException($"Link with id {id} was not found.");
     }
 
-    public async Task<bool> ToggleLikeAsync(int linkId, int userId)
+    private async Task ValidateCategoryOwnershipAsync(int? categoryId, int userId)
     {
-        var existingLike = await _likeRepository.GetByUserAndLinkAsync(userId, linkId);
-        if (existingLike != null)
+        if (!categoryId.HasValue)
         {
-            await _likeRepository.DeleteAsync(existingLike);
-            return false; // Unliked
+            return;
         }
 
-        var like = new Like
+        var category = await _categoryRepository.GetByIdAsync(categoryId.Value);
+        if (category is null || category.UserId != userId)
         {
-            UserId = userId,
-            LinkId = linkId
-        };
-        await _likeRepository.CreateAsync(like);
-        return true; // Liked
+            throw new NotFoundException("Category was not found.");
+        }
     }
 
-    private LinkResponseDto MapToResponseDto(Link link, int currentUserId)
+    private static string NormalizeUrlOrThrow(string url)
     {
-        return new LinkResponseDto
+        var normalized = UrlNormalizer.NormalizeHttpUrl(url)
+            ?? throw new BadRequestException("URL must be an absolute http or https address.");
+
+        if (normalized.Length > 2048)
         {
-            Id = link.Id,
-            Url = link.Url,
-            Title = link.Title,
-            Note = link.Note,
-            Platform = link.Platform,
-            PlatformName = link.Platform.ToString(),
-            ThumbnailUrl = link.ThumbnailUrl,
-            Visibility = link.Visibility,
-            UserId = link.UserId,
-            Username = link.User?.Username ?? string.Empty,
-            CategoryId = link.CategoryId,
-            CategoryName = link.Category?.Name,
-            Tags = link.LinkTags.Select(lt => lt.Tag.Name).ToList(),
-            LikeCount = link.Likes?.Count ?? 0,
-            IsLikedByCurrentUser = link.Likes?.Any(l => l.UserId == currentUserId) ?? false,
-            CreatedAt = link.CreatedAt
-        };
+            throw new BadRequestException("URL must not exceed 2048 characters.");
+        }
+
+        return normalized;
     }
+
+    private static string NormalizeTitle(string title)
+    {
+        var normalized = title.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            throw new BadRequestException("Title is required.");
+        }
+
+        if (normalized.Length > 500)
+        {
+            throw new BadRequestException("Title must not exceed 500 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string? NormalizeNote(string? note)
+    {
+        var normalized = note?.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return null;
+        }
+
+        if (normalized.Length > 1000)
+        {
+            throw new BadRequestException("Note must not exceed 1000 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static IReadOnlyList<string> NormalizeTags(IEnumerable<string>? tagNames)
+    {
+        var tags = (tagNames ?? Enumerable.Empty<string>())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim().ToLowerInvariant())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (tags.Count > MaxTagCount)
+        {
+            throw new BadRequestException($"A link can have at most {MaxTagCount} tags.");
+        }
+
+        if (tags.Any(name => name.Length > 100))
+        {
+            throw new BadRequestException("Each tag must not exceed 100 characters.");
+        }
+
+        return tags;
+    }
+
+    private static void ValidateVisibility(Visibility visibility)
+    {
+        if (!Enum.IsDefined(visibility))
+        {
+            throw new BadRequestException("Visibility is invalid.");
+        }
+    }
+
+    private static LinkListItemDto MapToListItem(Link link) => new()
+    {
+        Id = link.Id,
+        Url = link.Url,
+        Title = link.Title,
+        Note = link.Note,
+        Platform = link.Platform,
+        PlatformName = link.Platform.ToString(),
+        ThumbnailUrl = link.ThumbnailUrl,
+        Visibility = link.Visibility,
+        CategoryId = link.CategoryId,
+        CategoryName = link.Category?.Name,
+        Tags = link.LinkTags.Select(lt => lt.Tag.Name).OrderBy(name => name).ToList(),
+        LikeCount = link.Likes.Count,
+        CreatedAt = link.CreatedAt,
+        UpdatedAt = link.UpdatedAt
+    };
+
+    private static LinkDetailDto MapToDetail(Link link) => new()
+    {
+        Id = link.Id,
+        Url = link.Url,
+        Title = link.Title,
+        Note = link.Note,
+        Platform = link.Platform,
+        PlatformName = link.Platform.ToString(),
+        ThumbnailUrl = link.ThumbnailUrl,
+        Visibility = link.Visibility,
+        CategoryId = link.CategoryId,
+        CategoryName = link.Category?.Name,
+        Tags = link.LinkTags.Select(lt => lt.Tag.Name).OrderBy(name => name).ToList(),
+        LikeCount = link.Likes.Count,
+        CreatedAt = link.CreatedAt,
+        UpdatedAt = link.UpdatedAt
+    };
 }
