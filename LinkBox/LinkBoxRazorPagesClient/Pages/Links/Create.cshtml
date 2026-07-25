@@ -18,6 +18,28 @@
     </header>
 
     <section class="link-form-panel">
+        @if (!string.IsNullOrWhiteSpace(Model.CapturedUrlError))
+        {
+            <div class="link-capture-notice link-capture-notice-error" role="alert">
+                <strong>The browser URL could not be loaded.</strong>
+                <span>@Model.CapturedUrlError Enter a valid URL below to continue.</span>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.CapturedPlatformName))
+        {
+            <div class="link-capture-notice" role="status">
+                <strong>@Model.CapturedPlatformName URL captured</strong>
+                @if (Model.IsCapturedUrlAlreadySaved)
+                {
+                    <span>This URL is already in My Links. You can review it there or enter another URL.</span>
+                }
+                else
+                {
+                    <span>Review the remaining fields before saving it to your account.</span>
+                }
+            </div>
+        }
+
         @if (!string.IsNullOrWhiteSpace(Model.ApiError))
         {
             <div class="link-form-alert" role="alert">@Model.ApiError</div>

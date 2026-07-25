@@ -15,13 +15,16 @@ public class CreateModel : PageModel
 {
     private readonly LinkApiService _linkApiService;
     private readonly CategoryApiService _categoryApiService;
+    private readonly BookmarkletApiService _bookmarkletApiService;
 
     public CreateModel(
         LinkApiService linkApiService,
-        CategoryApiService categoryApiService)
+        CategoryApiService categoryApiService,
+        BookmarkletApiService bookmarkletApiService)
     {
         _linkApiService = linkApiService;
         _categoryApiService = categoryApiService;
+        _bookmarkletApiService = bookmarkletApiService;
     }
 
     [BindProperty]
@@ -30,12 +33,45 @@ public class CreateModel : PageModel
     public List<CategoryResponseDto> Categories { get; private set; } = new();
     public string? ApiError { get; private set; }
     public string? CategoryLoadError { get; private set; }
+    public string? CapturedUrlError { get; private set; }
+    public string? CapturedPlatformName { get; private set; }
+    public bool IsCapturedUrlAlreadySaved { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(string? url)
+    public async Task<IActionResult> OnGetAsync(
+        string? url,
+        CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(url))
         {
-            Input.Url = url.Trim();
+            var capturedUrl = url.Trim();
+            if (capturedUrl.Length > 2048)
+            {
+                CapturedUrlError = "Captured URL must not exceed 2048 characters.";
+            }
+            else
+            {
+                var (capture, isUnauthorized, error) =
+                    await _bookmarkletApiService.PrepareCaptureAsync(
+                        capturedUrl,
+                        cancellationToken);
+
+                if (isUnauthorized)
+                {
+                    return await HandleUnauthorizedAsync();
+                }
+
+                if (capture is null)
+                {
+                    CapturedUrlError = error ??
+                        "The captured URL is not a valid http or https address.";
+                }
+                else
+                {
+                    Input.Url = capture.Url;
+                    CapturedPlatformName = capture.PlatformName;
+                    IsCapturedUrlAlreadySaved = capture.IsAlreadySaved;
+                }
+            }
         }
 
         return await LoadCategoriesOrPageAsync();
@@ -111,6 +147,12 @@ public class CreateModel : PageModel
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         TempData["ErrorMessage"] = "Your session has expired. Please sign in again.";
-        return RedirectToPage("/Auth/Login");
+
+        var returnUrl = HttpMethods.IsGet(Request.Method)
+            ? $"{Request.PathBase}{Request.Path}{Request.QueryString}"
+            : Url.Page("/Links/Create", values: new { url = Input.Url })
+                ?? "/MyLinks/Create";
+
+        return RedirectToPage("/Auth/Login", new { returnUrl });
     }
 }

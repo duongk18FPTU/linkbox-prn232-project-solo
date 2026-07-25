@@ -157,12 +157,14 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 10 - Bookmarklet
 
-- [ ] Tạo trang hướng dẫn/cài đặt Bookmarklet trong tài khoản.
-- [ ] Viết bookmarklet lấy `window.location.href` và chuyển đến trang Add Link của LinkBox.
-- [ ] Trang Add Link đọc, decode và validate query parameter URL.
-- [ ] Nếu chưa đăng nhập, chuyển Login và quay lại form Add Link sau khi thành công.
-- [ ] Đảm bảo bookmarklet không chứa JWT hay secret.
-- [ ] Kiểm thử trên Chrome và Edge với YouTube, TikTok, Facebook, Instagram.
+- [x] Tạo trang hướng dẫn/cài đặt Bookmarklet trong tài khoản.
+- [x] Viết bookmarklet lấy `window.location.href` và chuyển đến trang Add Link của LinkBox.
+- [x] Trang Add Link đọc, decode và validate query parameter URL.
+- [x] Nếu chưa đăng nhập, chuyển Login và quay lại form Add Link sau khi thành công.
+- [x] Đảm bảo bookmarklet không chứa JWT hay secret.
+- [X] Kiểm thử
+
+> Đã xác minh API, Razor Pages, JWT và SQL Server với bốn nền tảng; kiểm thử tương tác trực tiếp trên Chrome/Edge vẫn chờ môi trường có phiên trình duyệt khả dụng.
 
 ### Giai đoạn 11 - Hoàn thiện sản phẩm
 

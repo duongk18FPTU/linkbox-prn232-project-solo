@@ -208,6 +208,21 @@ body.app-body {
 }
 
 /* ── Responsive ────────────────────────────── */
+@media (max-width: 960px) {
+    #categories-link,
+    #discover-link {
+        display: none;
+    }
+
+    .nav-actions {
+        gap: 6px;
+    }
+
+    .nav-btn {
+        padding-inline: 11px;
+    }
+}
+
 @media (max-width: 640px) {
     .app-nav {
         padding: 0 16px;
@@ -218,14 +233,6 @@ body.app-body {
     }
 
     .nav-user-name {
-        display: none;
-    }
-
-    #categories-link {
-        display: none;
-    }
-
-    #discover-link {
         display: none;
     }
 

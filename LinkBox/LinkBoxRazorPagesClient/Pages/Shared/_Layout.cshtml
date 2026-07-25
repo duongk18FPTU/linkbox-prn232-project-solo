@@ -49,6 +49,13 @@
                         <span class="nav-label-long">Shared Boxes</span>
                         <span class="nav-label-short">Boxes</span>
                     </a>
+                    <a href="/Account/Bookmarklet"
+                       id="bookmarklet-nav-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Account/Bookmarklet") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/Account/Bookmarklet") ? "page" : null)">
+                        <span class="nav-label-long">Bookmarklet</span>
+                        <span class="nav-label-short">Save</span>
+                    </a>
                     <a href="/Discover"
                        id="discover-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Discover") ? "active" : null)"

@@ -1,0 +1,77 @@
+@page "/Account/Bookmarklet"
+@model LinkBoxRazorPagesClient.Pages.Bookmarklet.IndexModel
+@{
+    ViewData["Title"] = "Bookmarklet";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/bookmarklet.css" asp-append-version="true" />
+}
+
+<div class="bookmarklet-page">
+    <header class="bookmarklet-header">
+        <span class="bookmarklet-kicker">Browser save tool</span>
+        <h1>Save the page you are viewing.</h1>
+        <p>Drag one secure button to your bookmarks bar, then use it on any supported site.</p>
+    </header>
+
+    <div class="bookmarklet-layout">
+        <section class="bookmarklet-bezel" aria-labelledby="install-heading">
+            <div class="bookmarklet-panel bookmarklet-install-panel">
+                <div class="bookmarklet-panel-heading">
+                    <p class="bookmarklet-step-label">Install</p>
+                    <h2 id="install-heading">Add it to your browser</h2>
+                    <p>Show the bookmarks bar, then drag the button below onto it.</p>
+                </div>
+
+                <div class="bookmarklet-drag-zone">
+                    <a class="bookmarklet-drag-button"
+                       id="bookmarklet-link"
+                       href="@Model.BookmarkletHref"
+                       draggable="true">
+                        Save to LinkBox
+                    </a>
+                    <p>Drag this button. A normal click opens Add Link for the current page.</p>
+                </div>
+
+                <div class="bookmarklet-copy-row">
+                    <button class="bookmarklet-copy-button"
+                            id="bookmarklet-copy"
+                            type="button"
+                            data-bookmarklet="@Model.BookmarkletHref">
+                        Copy bookmarklet code
+                    </button>
+                    <span class="bookmarklet-copy-status"
+                          id="bookmarklet-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+                </div>
+            </div>
+        </section>
+
+        <aside class="bookmarklet-bezel" aria-labelledby="usage-heading">
+            <div class="bookmarklet-panel bookmarklet-guide-panel">
+                <div class="bookmarklet-panel-heading">
+                    <p class="bookmarklet-step-label">Use</p>
+                    <h2 id="usage-heading">Capture in one pass</h2>
+                </div>
+
+                <ol class="bookmarklet-steps">
+                    <li>Open a YouTube, TikTok, Facebook or Instagram page.</li>
+                    <li>Select <strong>Save to LinkBox</strong> from the bookmarks bar.</li>
+                    <li>Sign in if needed. LinkBox returns you to the prefilled Add Link form.</li>
+                    <li>Review the title, category and visibility, then save.</li>
+                </ol>
+
+                <div class="bookmarklet-security-note">
+                    <strong>No credentials in the button</strong>
+                    <p>It contains only this LinkBox address and the current page URL. Authentication stays in LinkBox.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/bookmarklet.js" asp-append-version="true"></script>
+}
