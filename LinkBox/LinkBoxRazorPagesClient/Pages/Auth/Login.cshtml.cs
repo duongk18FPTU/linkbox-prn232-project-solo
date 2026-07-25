@@ -31,6 +31,9 @@ public class LoginModel : PageModel
 
     public IActionResult OnGet(string? returnUrl = null)
     {
+        ErrorMessage = TempData["ErrorMessage"] as string;
+        TempData.Remove("ErrorMessage");
+
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToPage("/Index");
@@ -68,6 +71,7 @@ public class LoginModel : PageModel
         }
 
         await AuthApiService.SignInWithCookieAsync(HttpContext, authResponse, RememberMe);
+        TempData.Remove("ErrorMessage");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
         {

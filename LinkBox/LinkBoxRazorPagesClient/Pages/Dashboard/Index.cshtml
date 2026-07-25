@@ -1,0 +1,262 @@
+@page
+@model LinkBoxRazorPagesClient.Pages.Dashboard.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Dashboard";
+    var hasLinkData = Model.Stats.TotalLinks > 0;
+    var rangeLastDay = Model.Stats.RangeEndUtc > Model.Stats.RangeStartUtc
+        ? Model.Stats.RangeEndUtc.AddDays(-1)
+        : Model.Stats.RangeEndUtc;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<div class="dashboard-page">
+    <header class="dashboard-heading">
+        <div>
+            <p class="dashboard-kicker">Personal analytics</p>
+            <h1>Your link activity</h1>
+            <p class="dashboard-intro">
+                Review what you save, where it comes from, and how your library is organized.
+            </p>
+        </div>
+        @if (Model.Stats.GeneratedAtUtc != default)
+        {
+            <p class="dashboard-freshness">
+                Updated
+                <time datetime="@Model.Stats.GeneratedAtUtc.ToString("O")">
+                    @Model.Stats.GeneratedAtUtc.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture) UTC
+                </time>
+            </p>
+        }
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.LoadError))
+    {
+        <section class="hardware-card dashboard-error" role="alert" aria-labelledby="dashboard-error-title">
+            <div class="hardware-core">
+                <p class="panel-code" aria-hidden="true">ERR</p>
+                <div>
+                    <h2 id="dashboard-error-title">Dashboard unavailable</h2>
+                    <p>@Model.LoadError</p>
+                </div>
+                <a class="dashboard-button dashboard-button-secondary" asp-page="/Dashboard/Index">
+                    Try again
+                </a>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="dashboard-stat-grid" aria-label="Library totals">
+            <article class="hardware-card dashboard-stat dashboard-stat-wide">
+                <div class="hardware-core">
+                    <p class="stat-label">Saved links</p>
+                    <p class="stat-value">@Model.Stats.TotalLinks.ToString("N0")</p>
+                    <p class="stat-detail">Your complete personal library</p>
+                </div>
+            </article>
+            <article class="hardware-card dashboard-stat dashboard-stat-wide">
+                <div class="hardware-core">
+                    <p class="stat-label">Public links</p>
+                    <p class="stat-value">@Model.Stats.TotalPublicLinks.ToString("N0")</p>
+                    <p class="stat-detail">Visible in Discover</p>
+                </div>
+            </article>
+            <article class="hardware-card dashboard-stat">
+                <div class="hardware-core">
+                    <p class="stat-label">Categories</p>
+                    <p class="stat-value">@Model.Stats.TotalCategories.ToString("N0")</p>
+                    <p class="stat-detail">Personal topics</p>
+                </div>
+            </article>
+            <article class="hardware-card dashboard-stat">
+                <div class="hardware-core">
+                    <p class="stat-label">Shared boxes</p>
+                    <p class="stat-value">@Model.Stats.TotalSharedBoxes.ToString("N0")</p>
+                    <p class="stat-detail">Owned or joined</p>
+                </div>
+            </article>
+            <article class="hardware-card dashboard-stat">
+                <div class="hardware-core">
+                    <p class="stat-label">Likes received</p>
+                    <p class="stat-value">@Model.Stats.TotalLikesReceived.ToString("N0")</p>
+                    <p class="stat-detail">Across your links</p>
+                </div>
+            </article>
+        </section>
+
+        @if (!hasLinkData)
+        {
+            <section class="hardware-card dashboard-empty" role="status" aria-labelledby="dashboard-empty-title">
+                <div class="hardware-core">
+                    <p class="panel-code" aria-hidden="true">START</p>
+                    <div>
+                        <h2 id="dashboard-empty-title">Your dashboard is ready</h2>
+                        <p>
+                            Save your first link to unlock platform, activity, and category insights.
+                        </p>
+                    </div>
+                    <div class="dashboard-empty-actions">
+                        <a class="dashboard-button dashboard-button-primary" asp-page="/Links/Create">
+                            Add a link
+                        </a>
+                        <a class="dashboard-button dashboard-button-secondary" asp-page="/Discover/Index">
+                            Browse Discover
+                        </a>
+                    </div>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="dashboard-chart-grid" aria-label="Link charts">
+                <article class="hardware-card dashboard-panel dashboard-platform-panel">
+                    <div class="hardware-core">
+                        <header class="panel-heading">
+                            <div>
+                                <h2>Platform mix</h2>
+                                <p>Where your saved links come from.</p>
+                            </div>
+                            <p class="panel-code">SOURCE</p>
+                        </header>
+                        <div class="chart-stage" data-chart-stage>
+                            <div class="chart-loading" role="status">Preparing platform chart</div>
+                            <canvas id="platform-chart"
+                                    hidden
+                                    role="img"
+                                    aria-label="Doughnut chart of saved links grouped by platform"></canvas>
+                            <p class="chart-fallback" hidden>
+                                The visual chart could not load. The data table below remains available.
+                            </p>
+                        </div>
+                        <details class="chart-table">
+                            <summary>View platform data</summary>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Platform</th>
+                                        <th scope="col">Links</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Stats.LinksByPlatform)
+                                    {
+                                        <tr>
+                                            <th scope="row">@item.Platform</th>
+                                            <td>@item.LinkCount</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </details>
+                    </div>
+                </article>
+
+                <article class="hardware-card dashboard-panel dashboard-activity-panel">
+                    <div class="hardware-core">
+                        <header class="panel-heading">
+                            <div>
+                                <h2>Seven-day activity</h2>
+                                <p>
+                                    @Model.Stats.RangeStartUtc.ToString("MMM d", CultureInfo.InvariantCulture)
+                                    to
+                                    @rangeLastDay.ToString("MMM d", CultureInfo.InvariantCulture), grouped in UTC.
+                                </p>
+                            </div>
+                            <p class="panel-code">7D UTC</p>
+                        </header>
+                        <div class="chart-stage" data-chart-stage>
+                            <div class="chart-loading" role="status">Preparing activity chart</div>
+                            <canvas id="activity-chart"
+                                    hidden
+                                    role="img"
+                                    aria-label="Line chart of links saved on each of the last seven UTC days"></canvas>
+                            <p class="chart-fallback" hidden>
+                                The visual chart could not load. The data table below remains available.
+                            </p>
+                        </div>
+                        <details class="chart-table">
+                            <summary>View daily data</summary>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Date (UTC)</th>
+                                        <th scope="col">Links</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Stats.LinksByDay)
+                                    {
+                                        <tr>
+                                            <th scope="row">
+                                                <time datetime="@item.DateUtc.ToString("yyyy-MM-dd")">
+                                                    @item.DateUtc.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
+                                                </time>
+                                            </th>
+                                            <td>@item.LinkCount</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </details>
+                    </div>
+                </article>
+            </section>
+
+            <section class="hardware-card dashboard-panel category-panel" aria-labelledby="top-categories-title">
+                <div class="hardware-core">
+                    <header class="panel-heading">
+                        <div>
+                            <h2 id="top-categories-title">Most-used categories</h2>
+                            <p>Your top categories by saved link count.</p>
+                        </div>
+                        <a class="panel-link" asp-page="/Categories/Index">Manage categories</a>
+                    </header>
+
+                    @if (Model.Stats.TopCategories.Count == 0)
+                    {
+                        <div class="panel-empty" role="status">
+                            <p>No categorized links yet.</p>
+                            <a asp-page="/Links/Index">Organize links</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <ol class="category-ranking">
+                            @for (var index = 0; index < Model.Stats.TopCategories.Count; index++)
+                            {
+                                var category = Model.Stats.TopCategories[index];
+                                <li>
+                                    <span class="category-rank" aria-hidden="true">@(index + 1)</span>
+                                    <span class="category-name">@category.CategoryName</span>
+                                    <span class="category-count">
+                                        @category.LinkCount @(category.LinkCount == 1 ? "link" : "links")
+                                    </span>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </div>
+            </section>
+
+            <script id="dashboard-platform-data" type="application/json">
+                @Json.Serialize(Model.Stats.LinksByPlatform)
+            </script>
+            <script id="dashboard-activity-data" type="application/json">
+                @Json.Serialize(Model.Stats.LinksByDay)
+            </script>
+        }
+    }
+</div>
+
+@section Scripts {
+    @if (string.IsNullOrWhiteSpace(Model.LoadError) && hasLinkData)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
+                crossorigin="anonymous"></script>
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    }
+}

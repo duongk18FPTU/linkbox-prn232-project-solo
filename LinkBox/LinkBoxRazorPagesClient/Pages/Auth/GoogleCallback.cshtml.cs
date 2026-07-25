@@ -82,6 +82,7 @@ public class GoogleCallbackModel : PageModel
 
         // 3 ── Sign in with local Cookie
         await AuthApiService.SignInWithCookieAsync(HttpContext, wrapped.Data, isPersistent: true);
+        TempData.Remove("ErrorMessage");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
         {

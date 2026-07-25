@@ -26,6 +26,7 @@ builder.Services.AddScoped<CategoryDAO>();
 builder.Services.AddScoped<TagDAO>();
 builder.Services.AddScoped<LikeDAO>();
 builder.Services.AddScoped<SharedBoxDAO>();
+builder.Services.AddScoped<DashboardDAO>();
 
 // DI for Repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -34,6 +35,7 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ITagRepository, TagRepository>();
 builder.Services.AddScoped<ILikeRepository, LikeRepository>();
 builder.Services.AddScoped<ISharedBoxRepository, SharedBoxRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 
 // DI for Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -44,6 +46,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<ISharedBoxService, SharedBoxService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 // CORS Setup for Razor Pages Client
 builder.Services.AddCors(options =>

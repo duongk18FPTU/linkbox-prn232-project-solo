@@ -6,49 +6,40 @@ namespace LinkBox.Services.Implementations;
 
 public class DashboardService : IDashboardService
 {
-    private readonly ILinkRepository _linkRepository;
-    private readonly ICategoryRepository _categoryRepository;
+    private readonly IDashboardRepository _dashboardRepository;
+    private readonly TimeProvider _timeProvider;
 
-    public DashboardService(ILinkRepository linkRepository, ICategoryRepository categoryRepository)
+    public DashboardService(
+        IDashboardRepository dashboardRepository,
+        TimeProvider timeProvider)
     {
-        _linkRepository = linkRepository;
-        _categoryRepository = categoryRepository;
+        _dashboardRepository = dashboardRepository;
+        _timeProvider = timeProvider;
     }
 
-    public async Task<DashboardStatsDto> GetUserStatsAsync(int userId)
+    public async Task<DashboardStatsDto> GetUserStatsAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var links = await _linkRepository.GetByUserIdAsync(userId);
-        // Use the new projection that includes link counts without loading Link rows
-        var categories = await _categoryRepository.GetByUserIdWithCountAsync(userId);
+        var generatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        var rangeStartUtc = generatedAtUtc.Date.AddDays(-6);
+        var rangeEndUtc = generatedAtUtc.Date.AddDays(1);
 
-        var stats = new DashboardStatsDto
-        {
-            TotalLinks = links.Count,
-            TotalCategories = categories.Count,
-            TotalLikes = links.Sum(l => l.Likes?.Count ?? 0)
-        };
+        var stats = await _dashboardRepository.GetUserStatsAsync(
+            userId,
+            rangeStartUtc,
+            rangeEndUtc,
+            cancellationToken);
 
-        // Group by platform
-        stats.LinksByPlatform = links
-            .GroupBy(l => l.Platform.ToString())
-            .ToDictionary(g => g.Key, g => g.Count());
-
-        // Group by day of week
-        stats.LinksByDayOfWeek = links
-            .GroupBy(l => l.CreatedAt.DayOfWeek.ToString())
-            .ToDictionary(g => g.Key, g => g.Count());
-
-        // Top categories — LinkCount is already in the projection
-        stats.TopCategories = categories
-            .Select(c => new TopCategoryDto
-            {
-                CategoryName = c.Name,
-                LinkCount = c.LinkCount
-            })
-            .OrderByDescending(tc => tc.LinkCount)
-            .Take(5)
-            .ToList();
-
+        stats.RangeStartUtc = DateTime.SpecifyKind(rangeStartUtc, DateTimeKind.Utc);
+        stats.RangeEndUtc = DateTime.SpecifyKind(rangeEndUtc, DateTimeKind.Utc);
+        stats.GeneratedAtUtc = DateTime.SpecifyKind(generatedAtUtc, DateTimeKind.Utc);
         return stats;
+    }
+
+    public Task<PublicDashboardStatsDto> GetPublicStatsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return _dashboardRepository.GetPublicStatsAsync(cancellationToken);
     }
 }

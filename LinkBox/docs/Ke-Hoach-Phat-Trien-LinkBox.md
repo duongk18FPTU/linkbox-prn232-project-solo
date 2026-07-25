@@ -145,14 +145,15 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 9 - Dashboard thống kê
 
-- [ ] Tạo thống kê tổng Link, Category, Shared Box và Link Public của user.
-- [ ] Tạo dữ liệu biểu đồ số Link theo Platform của user.
-- [ ] Tạo dữ liệu tần suất lưu Link theo ngày trong 7 ngày gần nhất.
-- [ ] Tạo thống kê Category được user lưu nhiều nhất.
-- [ ] Chốt nghĩa của "chủ đề xu hướng": Category hay Tag trên các Link Public.
-- [ ] Tối ưu truy vấn aggregate tại database, không load toàn bộ Link vào bộ nhớ.
-- [ ] Tạo Dashboard Razor Page bằng Chart.js và empty state.
-- [ ] Kiểm thử timezone, user chưa có dữ liệu và tập dữ liệu lớn.
+- [x] Tạo thống kê tổng Link, Category, Shared Box và Link Public của user.
+- [x] Tạo dữ liệu biểu đồ số Link theo Platform của user.
+- [x] Tạo dữ liệu tần suất lưu Link theo ngày trong 7 ngày gần nhất.
+- [x] Tạo thống kê Category được user lưu nhiều nhất.
+- [x] Chốt nghĩa của "chủ đề xu hướng": dùng Tag trên các Link Public.
+- [x] Tối ưu truy vấn aggregate tại database, không load toàn bộ Link vào bộ nhớ.
+- [x] Tạo Dashboard Razor Page bằng Chart.js và empty state.
+- [x] Tạo những thống kê thú vị trên trang chủ của web như tổng/top người dùng, tag xu hướng ... (ngay cả khi chưa đăng nhập cũng có thể nhìn thấy)
+- [x] Kiểm thử timezone, user chưa có dữ liệu và tập dữ liệu lớn.
 
 ### Giai đoạn 10 - Bookmarklet
 

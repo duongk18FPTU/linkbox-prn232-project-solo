@@ -27,6 +27,13 @@
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     var currentPath = Context.Request.Path;
+                    <a href="/Dashboard"
+                       id="dashboard-link"
+                       class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Dashboard") ? "active" : null)"
+                       aria-current="@(currentPath.StartsWithSegments("/Dashboard") ? "page" : null)">
+                        <span class="nav-label-long">Dashboard</span>
+                        <span class="nav-label-short">Stats</span>
+                    </a>
                     <a href="/MyLinks"
                        id="my-links-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/MyLinks") ? "active" : null)"

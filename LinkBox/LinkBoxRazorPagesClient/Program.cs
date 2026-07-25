@@ -45,6 +45,7 @@ builder.Services.AddScoped<LinkApiService>();
 builder.Services.AddScoped<DiscoverApiService>();
 builder.Services.AddScoped<EmbedApiService>();
 builder.Services.AddScoped<SharedBoxApiService>();
+builder.Services.AddScoped<DashboardApiService>();
 
 // HttpContextAccessor for accessing current user in services
 builder.Services.AddHttpContextAccessor();
@@ -64,7 +65,7 @@ app.Use(async (context, next) =>
     {
         context.Response.Headers["Content-Security-Policy"] =
             "default-src 'self'; " +
-            "script-src 'self' 'unsafe-inline'; " +
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "font-src 'self' https://fonts.gstatic.com; " +
             "img-src 'self' data: https://img.youtube.com; " +
