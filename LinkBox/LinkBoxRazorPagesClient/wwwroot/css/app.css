@@ -225,6 +225,10 @@ body.app-body {
         display: none;
     }
 
+    #discover-link {
+        display: none;
+    }
+
     .nav-label-long {
         display: none;
     }
@@ -247,7 +251,7 @@ body.app-body {
     }
 
     .brand-name {
-        font-size: 16px;
+        display: none;
     }
 }
 
