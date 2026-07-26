@@ -1,7 +1,9 @@
 using LinkBox.BusinessObjects.DTOs.SharedBox;
 using LinkBox.Services.Interfaces;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -44,6 +46,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpPost]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> CreateSharedBox(
         [FromBody] SharedBoxCreateDto dto,
         CancellationToken cancellationToken)
@@ -60,6 +63,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpPut("{id:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> UpdateSharedBox(
         int id,
         [FromBody] SharedBoxUpdateDto dto,
@@ -74,6 +78,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpDelete("{id:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> DeleteSharedBox(
         int id,
         CancellationToken cancellationToken)
@@ -88,6 +93,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpPost("{id:int}/members")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> InviteMember(
         int id,
         [FromBody] SharedBoxInviteDto dto,
@@ -106,6 +112,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpDelete("{id:int}/members/{memberUserId:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> RemoveMember(
         int id,
         int memberUserId,
@@ -120,6 +127,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpPost("{id:int}/leave")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> LeaveSharedBox(
         int id,
         CancellationToken cancellationToken)
@@ -132,6 +140,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpPost("{id:int}/links")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> AddLink(
         int id,
         [FromBody] SharedBoxAddLinkDto dto,
@@ -150,6 +159,7 @@ public class SharedBoxController : BaseApiController
     }
 
     [HttpDelete("{id:int}/links/{linkId:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> RemoveLink(
         int id,
         int linkId,

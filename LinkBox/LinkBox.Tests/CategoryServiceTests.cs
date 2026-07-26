@@ -21,19 +21,30 @@ public class CategoryServiceTests
     [Fact]
     public async Task GetCategoryById_OtherUserCategory_ThrowsNotFoundException()
     {
-        // Category belongs to User 1 (UserId = 1)
-        var category = new Category { Id = 10, Name = "User 1 Category", UserId = 1 };
-        _categoryRepo.GetByIdAsync(10).Returns(category);
+        _categoryRepo.GetOwnedByIdAsync(
+                10,
+                2,
+                Arg.Any<CancellationToken>())
+            .Returns((Category?)null);
 
-        // User 2 tries to access it
         await Assert.ThrowsAsync<NotFoundException>(() =>
             _categoryService.GetCategoryByIdAsync(10, userId: 2));
+
+        await _categoryRepo.Received(1).GetOwnedByIdAsync(
+            10,
+            2,
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task CreateCategory_DuplicateName_ThrowsBadRequestException()
     {
-        _categoryRepo.ExistsByNameAsync(1, "Existing Category", null).Returns(true);
+        _categoryRepo.ExistsByNameAsync(
+                1,
+                "Existing Category",
+                null,
+                Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var dto = new CreateCategoryDto { Name = "Existing Category", Description = "Test" };
 
@@ -45,12 +56,18 @@ public class CategoryServiceTests
     public async Task DeleteCategory_NullifiesLinksBeforeDeletion()
     {
         var category = new Category { Id = 5, Name = "Category To Delete", UserId = 1 };
-        _categoryRepo.GetByIdAsync(5).Returns(category);
+        _categoryRepo.GetOwnedByIdAsync(
+                5,
+                1,
+                Arg.Any<CancellationToken>())
+            .Returns(category);
 
         await _categoryService.DeleteCategoryAsync(5, userId: 1);
 
-        // Verify NullifyLinksAsync was called to preserve links before removing category
-        await _categoryRepo.Received(1).NullifyLinksAsync(5);
+        await _categoryRepo.Received(1).NullifyOwnedLinksAsync(
+            5,
+            1,
+            Arg.Any<CancellationToken>());
         await _categoryRepo.Received(1).DeleteAsync(category);
     }
 }

@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
 using LinkBox.BusinessObjects.DTOs.Auth;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 using LinkBox.Repositories.Interfaces;
+using LinkBox.Services.Exceptions;
 using LinkBox.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -17,12 +19,17 @@ public class AuthService : IAuthService
 {
     private readonly IUserRepository _userRepository;
     private readonly IConfiguration _configuration;
+    private readonly IGoogleIdentityVerifier _googleIdentityVerifier;
     private readonly PasswordHasher<User> _passwordHasher = new();
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration)
+    public AuthService(
+        IUserRepository userRepository,
+        IConfiguration configuration,
+        IGoogleIdentityVerifier googleIdentityVerifier)
     {
         _userRepository = userRepository;
         _configuration = configuration;
+        _googleIdentityVerifier = googleIdentityVerifier;
     }
 
     public async Task<AuthResponseDto?> LoginAsync(LoginRequestDto loginDto)
@@ -39,7 +46,18 @@ public class AuthService : IAuthService
             return null;
         }
 
-        var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, loginDto.Password);
+        if (string.Equals(
+                user.PasswordHash,
+                "__google__",
+                StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var verificationResult = _passwordHasher.VerifyHashedPassword(
+            user,
+            user.PasswordHash,
+            loginDto.Password);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
             return null;
@@ -106,9 +124,18 @@ public class AuthService : IAuthService
     private string GenerateJwtToken(User user)
     {
         var jwtSettings = _configuration.GetSection("Jwt");
-        var key = jwtSettings["Key"] ?? throw new InvalidOperationException("JWT Key is not configured.");
-        var issuer = jwtSettings["Issuer"] ?? "LinkBoxAPI";
-        var audience = jwtSettings["Audience"] ?? "LinkBoxClient";
+        var key = jwtSettings["Key"];
+        if (string.IsNullOrWhiteSpace(key)
+            || Encoding.UTF8.GetByteCount(key) < 32)
+        {
+            throw new InvalidOperationException(
+                "JWT Key must be configured with at least 32 bytes.");
+        }
+
+        var issuer = jwtSettings["Issuer"]
+            ?? throw new InvalidOperationException("JWT Issuer is not configured.");
+        var audience = jwtSettings["Audience"]
+            ?? throw new InvalidOperationException("JWT Audience is not configured.");
         var expiresInMinutes = int.TryParse(jwtSettings["ExpiresInMinutes"], out var mins) ? mins : 60;
 
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
@@ -138,20 +165,23 @@ public class AuthService : IAuthService
     }
 
     /// <summary>
-    /// Find-or-create a User account from a Google OAuth2 identity.
-    /// If the email is already in the system, logs them in.
-    /// If not, creates a new account with a placeholder password hash.
-    /// Always returns an AuthResponseDto with a valid JWT.
+    /// Validates a Google access token, then finds or creates the matching user.
     /// </summary>
-    public async Task<AuthResponseDto> GoogleLoginAsync(GoogleLoginDto dto)
+    public async Task<AuthResponseDto> GoogleLoginAsync(
+        GoogleLoginDto dto,
+        CancellationToken cancellationToken = default)
     {
-        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var identity = await _googleIdentityVerifier.VerifyAsync(
+                dto.AccessToken,
+                cancellationToken)
+            ?? throw new UnauthorizedException("Google identity could not be verified.");
+
+        var normalizedEmail = identity.Email.Trim().ToLowerInvariant();
         var user = await _userRepository.GetByEmailAsync(normalizedEmail);
 
         if (user is null)
         {
-            // Auto-generate a clean, unique username without accents or illegal chars.
-            var baseUsername = GenerateCleanUsername(dto.Name, normalizedEmail);
+            var baseUsername = GenerateCleanUsername(identity.Name, normalizedEmail);
 
             var username = baseUsername;
             var suffix = 1;
@@ -164,19 +194,20 @@ public class AuthService : IAuthService
             {
                 Email      = normalizedEmail,
                 Username   = username,
-                // Sentinel value — Google users cannot log in with password.
-                PasswordHash = "__google__",
-                AvatarUrl  = dto.AvatarUrl,
+                AvatarUrl  = identity.AvatarUrl,
                 Role       = UserRole.User,
                 CreatedAt  = DateTime.UtcNow
             };
+            user.PasswordHash = _passwordHasher.HashPassword(
+                user,
+                Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
 
             user = await _userRepository.CreateAsync(user);
         }
-        else if (dto.AvatarUrl is not null && user.AvatarUrl != dto.AvatarUrl)
+        else if (identity.AvatarUrl is not null
+                 && user.AvatarUrl != identity.AvatarUrl)
         {
-            // Keep avatar in sync with Google profile photo.
-            user.AvatarUrl = dto.AvatarUrl;
+            user.AvatarUrl = identity.AvatarUrl;
             user.UpdatedAt = DateTime.UtcNow;
             await _userRepository.UpdateAsync(user);
         }

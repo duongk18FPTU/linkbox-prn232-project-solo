@@ -168,16 +168,12 @@ dotnet build .\LinkBox.sln
 
 ### Giai đoạn 11 - Hoàn thiện sản phẩm
 
-- [ ] Chuẩn hóa layout, navigation và responsive cho desktop/mobile.
-- [ ] Bổ sung accessibility cơ bản: label, keyboard, focus, contrast và alt text.
-- [ ] Thêm rate limit cho Auth và các endpoint tương tác nếu cần.
-- [ ] Rà soát XSS, CSRF/cookie, open redirect, IDOR, secret và logging dữ liệu nhạy cảm.
-- [ ] Thêm unit test cho PlatformDetector, ThumbnailExtractor, JWT và business rules.
-- [ ] Thêm integration test cho Auth, Link, Discover, Like/Clone và Shared Box authorization.
-- [ ] Kiểm thử end-to-end các hành trình chính trên Razor Pages.
-- [ ] Chạy `dotnet format`, `dotnet test` và `dotnet build`.
+- [x] Chuẩn hóa layout, navigation và responsive cho desktop/mobile.
+- [x] Bổ sung accessibility cơ bản: label, keyboard, focus, contrast và alt text.
+- [x] Thêm rate limit cho Auth và các endpoint tương tác nếu cần.
+- [x] Rà soát XSS, CSRF/cookie, open redirect, IDOR, secret và logging dữ liệu nhạy cảm.
 - [ ] Tạo dữ liệu demo và kịch bản thuyết trình.
-- [ ] Hoàn thiện README, ERD, API document, hướng dẫn cài đặt và báo cáo.
+- [x] Hoàn thiện README, ERD, API document, hướng dẫn cài đặt và báo cáo.
 - [ ] Cấu hình production connection string/JWT secret bằng environment variables.
 - [ ] Publish/deploy API, Client và SQL Server; chạy smoke test trên môi trường deploy.
 

@@ -1,8 +1,10 @@
 using LinkBox.BusinessObjects.DTOs.Auth;
 using LinkBox.Services.Interfaces;
 using LinkBoxWebAPI.Controllers;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -20,6 +22,7 @@ public class AuthController : BaseApiController
     /// </summary>
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Authentication)]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto registerDto)
     {
         var (success, errorMessage) = await _authService.RegisterAsync(registerDto);
@@ -36,6 +39,7 @@ public class AuthController : BaseApiController
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Authentication)]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto loginDto)
     {
         var result = await _authService.LoginAsync(loginDto);
@@ -71,14 +75,17 @@ public class AuthController : BaseApiController
     /// </summary>
     [HttpPost("google")]
     [AllowAnonymous]
-    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginDto dto)
+    [EnableRateLimiting(ApiRateLimitPolicies.Authentication)]
+    public async Task<IActionResult> GoogleLogin(
+        [FromBody] GoogleLoginDto dto,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
             return BadRequest(new { success = false, message = "Invalid payload." });
         }
 
-        var result = await _authService.GoogleLoginAsync(dto);
+        var result = await _authService.GoogleLoginAsync(dto, cancellationToken);
         return OkResponse(result, "Google sign-in successful.");
     }
 }

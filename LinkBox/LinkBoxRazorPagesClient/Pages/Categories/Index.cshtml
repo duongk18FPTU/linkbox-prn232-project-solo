@@ -1,7 +1,7 @@
 @page
 @model LinkBoxRazorPagesClient.Pages.Categories.IndexModel
 @{
-    ViewData["Title"] = "Categories — LinkBox";
+    ViewData["Title"] = "Categories";
     Layout = "_Layout";
 }
 
@@ -145,7 +145,12 @@ else
 <!-- ════════════════════════════════════════════════════════════
      Create Category Modal
      ════════════════════════════════════════════════════════════ -->
-<div id="create-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+<div id="create-modal"
+     class="modal-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-hidden="true"
+     aria-labelledby="create-modal-title">
     <div class="modal">
         <h2 class="modal-title" id="create-modal-title">New Category</h2>
 
@@ -159,8 +164,7 @@ else
                        class="form-input @(ModelState["CreateInput.Name"]?.Errors.Count > 0 ? "input-error" : "")"
                        placeholder="e.g. Programming Resources"
                        maxlength="200"
-                       autocomplete="off"
-                       autofocus />
+                       autocomplete="off" />
                 <span asp-validation-for="CreateInput.Name" class="field-error"></span>
             </div>
 
@@ -176,7 +180,11 @@ else
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+                <button type="button"
+                        class="btn-secondary"
+                        data-close-modal="create-modal">
+                    Cancel
+                </button>
                 <button type="submit" id="create-submit-btn" class="btn-primary">
                     Create Category
                 </button>
@@ -188,7 +196,12 @@ else
 <!-- ════════════════════════════════════════════════════════════
      Edit Category Modal
      ════════════════════════════════════════════════════════════ -->
-<div id="edit-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+<div id="edit-modal"
+     class="modal-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-hidden="true"
+     aria-labelledby="edit-modal-title">
     <div class="modal">
         <h2 class="modal-title" id="edit-modal-title">Edit Category</h2>
 
@@ -215,10 +228,15 @@ else
                           placeholder="Optional short description"
                           maxlength="500"
                           rows="3"></textarea>
+                <span asp-validation-for="EditInput.Description" class="field-error"></span>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+                <button type="button"
+                        class="btn-secondary"
+                        data-close-modal="edit-modal">
+                    Cancel
+                </button>
                 <button type="submit" id="edit-submit-btn" class="btn-primary">
                     Save Changes
                 </button>
@@ -230,7 +248,13 @@ else
 <!-- ════════════════════════════════════════════════════════════
      Delete Confirm Modal
      ════════════════════════════════════════════════════════════ -->
-<div id="delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+<div id="delete-modal"
+     class="modal-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-hidden="true"
+     aria-labelledby="delete-modal-title"
+     aria-describedby="delete-note">
     <div class="modal">
         <h2 class="modal-title" id="delete-modal-title">Delete Category</h2>
         <p class="confirm-desc">
@@ -245,7 +269,11 @@ else
             <input type="hidden" asp-for="DeleteId" id="delete-id-field" />
 
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
+                <button type="button"
+                        class="btn-secondary"
+                        data-close-modal="delete-modal">
+                    Cancel
+                </button>
                 <button type="submit" id="delete-submit-btn" class="btn-danger">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -262,46 +290,91 @@ else
 @section Scripts {
     <script>
         // ── Modal helpers ────────────────────────────────
-        function openModal(id) {
+        let activeModal = null;
+        let lastFocusedElement = null;
+
+        function openModal(id, trigger = document.activeElement) {
             const overlay = document.getElementById(id);
             if (!overlay) return;
+            lastFocusedElement = trigger;
+            activeModal = overlay;
             overlay.classList.add('open');
-            const first = overlay.querySelector('input:not([type=hidden]), textarea');
-            if (first) setTimeout(() => first.focus(), 100);
-            document.addEventListener('keydown', trapEscapeKey);
+            overlay.setAttribute('aria-hidden', 'false');
+            const first = overlay.querySelector(
+                'input:not([type=hidden]), textarea, button, select, a[href]');
+            if (first) setTimeout(() => first.focus(), 0);
         }
 
         function closeModal(id) {
             const overlay = document.getElementById(id);
-            if (overlay) overlay.classList.remove('open');
-            document.removeEventListener('keydown', trapEscapeKey);
-        }
-
-        function trapEscapeKey(e) {
-            if (e.key === 'Escape') {
-                document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
-                document.removeEventListener('keydown', trapEscapeKey);
+            if (!overlay) return;
+            overlay.classList.remove('open');
+            overlay.setAttribute('aria-hidden', 'true');
+            activeModal = null;
+            if (lastFocusedElement instanceof HTMLElement) {
+                lastFocusedElement.focus();
             }
         }
+
+        function handleModalKeydown(e) {
+            if (!activeModal) return;
+            if (e.key === 'Escape') {
+                closeModal(activeModal.id);
+                return;
+            }
+
+            if (e.key !== 'Tab') return;
+            const focusable = Array.from(activeModal.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+            if (focusable.length === 0) {
+                e.preventDefault();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+        document.addEventListener('keydown', handleModalKeydown);
 
         // Close modal on backdrop click
         document.querySelectorAll('.modal-overlay').forEach(overlay => {
             overlay.addEventListener('click', function (e) {
                 if (e.target === this) {
-                    this.classList.remove('open');
+                    closeModal(this.id);
                 }
             });
         });
 
         // ── Open create modal ────────────────────────────
         const openCreateBtn = document.getElementById('open-create-btn');
-        if (openCreateBtn) openCreateBtn.addEventListener('click', () => openModal('create-modal'));
+        if (openCreateBtn) {
+            openCreateBtn.addEventListener(
+                'click',
+                () => openModal('create-modal', openCreateBtn));
+        }
 
         const openCreateEmptyBtn = document.getElementById('open-create-empty-btn');
-        if (openCreateEmptyBtn) openCreateEmptyBtn.addEventListener('click', () => openModal('create-modal'));
+        if (openCreateEmptyBtn) {
+            openCreateEmptyBtn.addEventListener(
+                'click',
+                () => openModal('create-modal', openCreateEmptyBtn));
+        }
 
         // ── Event delegation for Edit and Delete buttons ──
         document.addEventListener('click', function (e) {
+            const closeBtn = e.target.closest('[data-close-modal]');
+            if (closeBtn) {
+                closeModal(closeBtn.dataset.closeModal);
+                return;
+            }
+
             const editBtn = e.target.closest('.btn-edit-cat');
             if (editBtn) {
                 const id = editBtn.getAttribute('data-id');
@@ -311,7 +384,7 @@ else
                 document.getElementById('edit-id-field').value = id;
                 document.getElementById('edit-name').value = name;
                 document.getElementById('edit-desc').value = description;
-                openModal('edit-modal');
+                openModal('edit-modal', editBtn);
                 return;
             }
 
@@ -329,7 +402,7 @@ else
                 } else {
                     note.textContent = 'This category has no links. It will be permanently removed.';
                 }
-                openModal('delete-modal');
+                openModal('delete-modal', deleteBtn);
                 return;
             }
         });

@@ -71,6 +71,30 @@ public class AuthApiService
         }
     }
 
+    public async Task<(bool Success, AuthResponseDto? Data, string? Error)> GoogleLoginAsync(
+        GoogleLoginDto loginDto,
+        CancellationToken cancellationToken = default)
+    {
+        var client = _httpClientFactory.CreateClient("LinkBoxApi");
+        using var response = await client.PostAsJsonAsync(
+            "api/auth/google",
+            loginDto,
+            cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = JsonSerializer.Deserialize<ApiResponse<AuthResponseDto>>(
+                body,
+                JsonOptions);
+            return result?.Data is null
+                ? (false, null, "Google sign-in returned an invalid response.")
+                : (true, result.Data, null);
+        }
+
+        return (false, null, ReadErrorMessage(body, "Google sign-in failed."));
+    }
+
     /// <summary>
     /// Builds a ClaimsPrincipal from a login response and signs in via cookie.
     /// </summary>
@@ -103,4 +127,19 @@ public class AuthApiService
     {
         PropertyNameCaseInsensitive = true
     };
+
+    private static string ReadErrorMessage(string body, string fallback)
+    {
+        try
+        {
+            var error = JsonSerializer.Deserialize<JsonElement>(body, JsonOptions);
+            return error.TryGetProperty("message", out var message)
+                ? message.GetString() ?? fallback
+                : fallback;
+        }
+        catch
+        {
+            return fallback;
+        }
+    }
 }

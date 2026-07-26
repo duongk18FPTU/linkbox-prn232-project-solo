@@ -1,7 +1,9 @@
 using LinkBox.BusinessObjects.DTOs.Bookmarklet;
 using LinkBox.Services.Interfaces;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -20,6 +22,7 @@ public class BookmarkletController : BaseApiController
     }
 
     [HttpPost("capture")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> PrepareCapture(
         [FromBody] BookmarkletCaptureRequestDto request,
         CancellationToken cancellationToken)

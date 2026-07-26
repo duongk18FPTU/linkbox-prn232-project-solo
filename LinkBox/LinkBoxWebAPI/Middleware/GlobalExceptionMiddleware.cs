@@ -39,11 +39,22 @@ public class GlobalExceptionMiddleware
             statusCode = appEx.StatusCode;
             message = appEx.Message;
             errors = appEx.Errors;
-            _logger.LogWarning(exception, "Application Exception occurred: {Message}", message);
+            _logger.LogWarning(
+                "Handled {ExceptionType} with status {StatusCode} for {Method} {Path}. TraceId: {TraceId}",
+                exception.GetType().Name,
+                statusCode,
+                context.Request.Method,
+                context.Request.Path,
+                context.TraceIdentifier);
         }
         else
         {
-            _logger.LogError(exception, "Unhandled Exception occurred: {Message}", exception.Message);
+            _logger.LogError(
+                exception,
+                "Unhandled server error for {Method} {Path}. TraceId: {TraceId}",
+                context.Request.Method,
+                context.Request.Path,
+                context.TraceIdentifier);
         }
 
         context.Response.ContentType = "application/json";

@@ -1,7 +1,7 @@
 @page
 @model GoogleCallbackModel
 @{
-    ViewData["Title"] = "Signing in — LinkBox";
+    ViewData["Title"] = "Signing in - LinkBox";
     Layout = "_AuthLayout";
 }
 
@@ -9,22 +9,25 @@
 {
     <div class="auth-card">
         <div class="auth-logo">
-            <span class="logo-icon">⬡</span>
+            <span class="logo-icon">LB</span>
             <span class="logo-text">LinkBox</span>
         </div>
         <div class="alert-error" role="alert">
-            <span>⚠</span> @Model.ErrorMessage
+            @Model.ErrorMessage
         </div>
         <a href="/Auth/Login" class="btn-primary">Back to Sign In</a>
     </div>
 }
 else
 {
-    <div class="auth-card" style="text-align:center">
-        <div class="auth-logo" style="justify-content:center">
-            <span class="logo-icon">⬡</span>
+    <div class="auth-card google-status-card" role="status" aria-live="polite">
+        <div class="auth-logo auth-logo-centered">
+            <span class="logo-icon">LB</span>
             <span class="logo-text">LinkBox</span>
         </div>
-        <p class="auth-subtitle">Completing sign in with Google…</p>
+        <div class="google-loading-wrap" aria-hidden="true">
+            <div class="google-spinner"></div>
+        </div>
+        <p class="auth-subtitle">Completing sign in with Google...</p>
     </div>
 }

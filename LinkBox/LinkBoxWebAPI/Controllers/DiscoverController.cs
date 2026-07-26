@@ -2,8 +2,10 @@ using LinkBox.BusinessObjects.DTOs.Common;
 using LinkBox.BusinessObjects.DTOs.Discover;
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.Services.Interfaces;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -48,6 +50,7 @@ public class DiscoverController : BaseApiController
     }
 
     [HttpPut("{id:int}/like")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> Like(
         int id,
         CancellationToken cancellationToken)
@@ -61,6 +64,7 @@ public class DiscoverController : BaseApiController
     }
 
     [HttpDelete("{id:int}/like")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> Unlike(
         int id,
         CancellationToken cancellationToken)
@@ -74,6 +78,7 @@ public class DiscoverController : BaseApiController
     }
 
     [HttpPost("{id:int}/clone")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> Clone(
         int id,
         CancellationToken cancellationToken)

@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>LinkBoxWebAPI-8bc697cb-0267-497c-af6c-17a2067ef355</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

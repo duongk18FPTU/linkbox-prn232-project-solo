@@ -4,7 +4,9 @@ using LinkBox.BusinessObjects.DTOs.Auth;
 using LinkBox.BusinessObjects.Entities;
 using LinkBox.BusinessObjects.Enums;
 using LinkBox.Repositories.Interfaces;
+using LinkBox.Services.Exceptions;
 using LinkBox.Services.Implementations;
+using LinkBox.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -15,6 +17,7 @@ namespace LinkBox.Tests;
 public class AuthServiceTests
 {
     private readonly IUserRepository _userRepo;
+    private readonly IGoogleIdentityVerifier _googleIdentityVerifier;
     private readonly IConfiguration _config;
     private readonly AuthService _authService;
     private readonly PasswordHasher<User> _hasher = new();
@@ -22,6 +25,7 @@ public class AuthServiceTests
     public AuthServiceTests()
     {
         _userRepo = Substitute.For<IUserRepository>();
+        _googleIdentityVerifier = Substitute.For<IGoogleIdentityVerifier>();
         _config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -32,7 +36,10 @@ public class AuthServiceTests
             })
             .Build();
 
-        _authService = new AuthService(_userRepo, _config);
+        _authService = new AuthService(
+            _userRepo,
+            _config,
+            _googleIdentityVerifier);
     }
 
     [Fact]
@@ -129,6 +136,40 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task Login_WeakJwtKey_ThrowsConfigurationError()
+    {
+        var weakConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Key"] = "too-short",
+                ["Jwt:Issuer"] = "TestIssuer",
+                ["Jwt:Audience"] = "TestAudience"
+            })
+            .Build();
+        var service = new AuthService(
+            _userRepo,
+            weakConfiguration,
+            _googleIdentityVerifier);
+        var user = new User
+        {
+            Id = 3,
+            Email = "secure@linkbox.com",
+            Username = "secureuser",
+            Role = UserRole.User
+        };
+        user.PasswordHash = _hasher.HashPassword(user, "Pass123");
+        _userRepo.GetByUsernameOrEmailAsync("secureuser").Returns(user);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.LoginAsync(
+                new LoginRequestDto
+                {
+                    Username = "secureuser",
+                    Password = "Pass123"
+                }));
+    }
+
+    [Fact]
     public async Task GetProfile_ReturnsProfileDtoWithUsername()
     {
         var user = new User
@@ -144,5 +185,58 @@ public class AuthServiceTests
         Assert.Equal(10, profile!.Id);
         Assert.Equal("profuser", profile.Username);
         Assert.Equal("profile@linkbox.com", profile.Email);
+    }
+
+    [Fact]
+    public async Task GoogleLogin_InvalidAccessToken_ThrowsUnauthorized()
+    {
+        _googleIdentityVerifier.VerifyAsync(
+                "invalid-token",
+                Arg.Any<CancellationToken>())
+            .Returns((VerifiedGoogleIdentity?)null);
+
+        var dto = new GoogleLoginDto { AccessToken = "invalid-token" };
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            _authService.GoogleLoginAsync(dto));
+
+        await _userRepo.DidNotReceive().CreateAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task GoogleLogin_UsesOnlyVerifiedIdentityToCreateUser()
+    {
+        var verifiedIdentity = new VerifiedGoogleIdentity(
+            "google-subject",
+            "Verified@LinkBox.com",
+            "Verified Person",
+            "https://lh3.googleusercontent.com/avatar");
+        _googleIdentityVerifier.VerifyAsync(
+                "verified-token",
+                Arg.Any<CancellationToken>())
+            .Returns(verifiedIdentity);
+        _userRepo.GetByEmailAsync("verified@linkbox.com")
+            .Returns((User?)null);
+        _userRepo.UsernameExistsAsync("verifiedperson").Returns(false);
+
+        User? capturedUser = null;
+        _userRepo.CreateAsync(Arg.Do<User>(user => capturedUser = user))
+            .Returns(call =>
+            {
+                var user = call.Arg<User>();
+                user.Id = 42;
+                return user;
+            });
+
+        var result = await _authService.GoogleLoginAsync(
+            new GoogleLoginDto { AccessToken = "verified-token" });
+
+        Assert.NotNull(capturedUser);
+        Assert.Equal("verified@linkbox.com", capturedUser!.Email);
+        Assert.Equal("verifiedperson", capturedUser.Username);
+        Assert.Equal(42, result.UserId);
+        Assert.NotEqual("__google__", capturedUser.PasswordHash);
+        Assert.NotEmpty(Convert.FromBase64String(capturedUser.PasswordHash));
+        Assert.False(string.IsNullOrWhiteSpace(result.Token));
     }
 }

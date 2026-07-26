@@ -23,7 +23,7 @@
     --accent-active:  #4f46e5;
     --text-primary:   #f8fafc;
     --text-secondary: #94a3b8;
-    --text-muted:     #64748b;
+    --text-muted:     #8997aa;
     --text-error:     #f87171;
     --text-success:   #34d399;
     --radius-card:    16px;
@@ -37,6 +37,31 @@
 html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+}
+
+:where(a, button, input):focus-visible {
+    outline: 3px solid #a5b4fc;
+    outline-offset: 3px;
+}
+
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 16px;
+    z-index: 10;
+    transform: translateY(-160%);
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #e0e7ff;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
 }
 
 body.auth-body {
@@ -170,10 +195,17 @@ body.auth-body {
     background: rgba(255, 255, 255, 0.05);
 }
 
-.google-icon {
+.google-mark {
+    display: inline-grid;
     width: 18px;
     height: 18px;
-    flex-shrink: 0;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 5px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 800;
 }
 
 /* ── Divider ───────────────────────────────── */
@@ -331,6 +363,7 @@ body.auth-body {
     gap: 8px;
     line-height: 1.4;
     letter-spacing: -0.01em;
+    white-space: nowrap;
     box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
@@ -401,10 +434,14 @@ body.auth-body {
     text-align: center;
 }
 
-.access-denied-icon {
-    font-size: 48px;
+.access-denied-code {
     margin-bottom: 16px;
     display: block;
+    color: #a5b4fc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.05em;
 }
 
 .access-denied-actions {
@@ -412,6 +449,48 @@ body.auth-body {
     flex-direction: column;
     gap: 10px;
     margin-top: 28px;
+}
+
+.google-status-card {
+    padding: 40px 32px;
+    text-align: center;
+}
+
+.auth-logo-centered {
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.google-loading-wrap {
+    margin: 28px 0;
+}
+
+.google-spinner {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border: 3px solid rgba(99, 102, 241, 0.2);
+    border-top-color: #818cf8;
+    border-radius: 50%;
+    animation: google-spinner-turn 800ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.google-status-title {
+    margin-bottom: 8px;
+    color: var(--text-primary);
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
+.google-status-actions {
+    margin-top: 32px;
+}
+
+@keyframes google-spinner-turn {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ── Responsive ────────────────────────────── */
@@ -424,12 +503,19 @@ body.auth-body {
     .auth-title {
         font-size: 20px;
     }
+
+    .google-status-card {
+        padding: 32px 20px;
+    }
 }
 
 /* ── Reduced Motion ────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-    .auth-card {
+    .skip-link,
+    .auth-card,
+    .google-spinner {
         animation: none;
+        transition: none;
     }
 
     .btn-primary:hover,

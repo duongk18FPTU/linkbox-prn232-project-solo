@@ -28,9 +28,12 @@ public class CategoryDAO : GenericDAO<Category>
     /// Returns all categories for a user with their link counts.
     /// Uses a single SQL query (COUNT subquery) — does not load Link rows into memory.
     /// </summary>
-    public async Task<List<CategoryWithCount>> GetByUserIdWithCountAsync(int userId)
+    public async Task<List<CategoryWithCount>> GetByUserIdWithCountAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Where(c => c.UserId == userId)
             .OrderBy(c => c.Name)
             .Select(c => new CategoryWithCount
@@ -43,32 +46,49 @@ public class CategoryDAO : GenericDAO<Category>
                 CreatedAt = c.CreatedAt,
                 UpdatedAt = c.UpdatedAt
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<Category?> GetByIdWithLinksAsync(int id)
+    public async Task<Category?> GetOwnedByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
         return await DbSet
-            .Include(c => c.Links)
-            .FirstOrDefaultAsync(c => c.Id == id);
+            .FirstOrDefaultAsync(
+                category => category.Id == id && category.UserId == userId,
+                cancellationToken);
     }
 
-    public async Task<bool> ExistsByNameAsync(int userId, string name, int? excludeId = null)
+    public async Task<bool> ExistsByNameAsync(
+        int userId,
+        string name,
+        int? excludeId = null,
+        CancellationToken cancellationToken = default)
     {
         var query = DbSet.Where(c => c.UserId == userId && c.Name == name);
         if (excludeId.HasValue)
             query = query.Where(c => c.Id != excludeId.Value);
-        return await query.AnyAsync();
+        return await query.AnyAsync(cancellationToken);
     }
 
     /// <summary>
     /// Nullifies CategoryId on all links belonging to a category before deletion
     /// so that links are preserved (DeleteBehavior.ClientSetNull requires manual handling).
     /// </summary>
-    public async Task NullifyLinksAsync(int categoryId)
+    public async Task NullifyOwnedLinksAsync(
+        int categoryId,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
         await Context.Links
-            .Where(l => l.CategoryId == categoryId)
-            .ExecuteUpdateAsync(s => s.SetProperty(l => l.CategoryId, (int?)null));
+            .Where(link =>
+                link.CategoryId == categoryId
+                && link.UserId == userId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    link => link.CategoryId,
+                    (int?)null),
+                cancellationToken);
     }
 }
