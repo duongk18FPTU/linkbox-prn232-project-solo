@@ -34,13 +34,13 @@ public class LoginModel : PageModel
     {
         ErrorMessage = TempData["ErrorMessage"] as string;
         TempData.Remove("ErrorMessage");
-        ReturnUrl = SanitizeReturnUrl(ReturnUrl);
+        ReturnUrl = LocalUrlSanitizer.Sanitize(ReturnUrl);
 
         if (User.Identity?.IsAuthenticated == true)
         {
             if (ReturnUrl is not null)
             {
-                return Redirect(ReturnUrl);
+                return LocalRedirect(ReturnUrl);
             }
 
             return RedirectToPage("/Index");
@@ -52,7 +52,7 @@ public class LoginModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        ReturnUrl = SanitizeReturnUrl(ReturnUrl);
+        ReturnUrl = LocalUrlSanitizer.Sanitize(ReturnUrl);
 
         if (string.IsNullOrWhiteSpace(Username))
             ModelState.AddModelError("Username", "Username or email is required.");
@@ -84,34 +84,10 @@ public class LoginModel : PageModel
 
         if (ReturnUrl is not null)
         {
-            return Redirect(ReturnUrl);
+            return LocalRedirect(ReturnUrl);
         }
 
         return RedirectToPage("/Index");
     }
 
-    private static string? SanitizeReturnUrl(string? returnUrl)
-    {
-        if (string.IsNullOrWhiteSpace(returnUrl))
-        {
-            return null;
-        }
-
-        var value = returnUrl.Trim();
-        if (value[0] == '/'
-            && (value.Length == 1 || (value[1] != '/' && value[1] != '\\')))
-        {
-            return value;
-        }
-
-        if (value.Length > 1
-            && value[0] == '~'
-            && value[1] == '/'
-            && (value.Length == 2 || (value[2] != '/' && value[2] != '\\')))
-        {
-            return value;
-        }
-
-        return null;
-    }
 }

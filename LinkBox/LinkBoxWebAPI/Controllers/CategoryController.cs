@@ -1,7 +1,9 @@
 using LinkBox.BusinessObjects.DTOs.Category;
 using LinkBox.Services.Interfaces;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -23,9 +25,12 @@ public class CategoryController : BaseApiController
     /// Returns all categories belonging to the authenticated user.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> GetCategories()
+    public async Task<IActionResult> GetCategories(
+        CancellationToken cancellationToken)
     {
-        var categories = await _categoryService.GetUserCategoriesAsync(CurrentUserId);
+        var categories = await _categoryService.GetUserCategoriesAsync(
+            CurrentUserId,
+            cancellationToken);
         return OkResponse(categories, "Categories retrieved successfully.");
     }
 
@@ -33,9 +38,14 @@ public class CategoryController : BaseApiController
     /// Returns a single category by id. Returns 404 if it does not belong to the user.
     /// </summary>
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetCategory(int id)
+    public async Task<IActionResult> GetCategory(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var category = await _categoryService.GetCategoryByIdAsync(id, CurrentUserId);
+        var category = await _categoryService.GetCategoryByIdAsync(
+            id,
+            CurrentUserId,
+            cancellationToken);
         return OkResponse(category, "Category retrieved successfully.");
     }
 
@@ -44,9 +54,15 @@ public class CategoryController : BaseApiController
     /// Returns 400 if the category name is already taken by the user.
     /// </summary>
     [HttpPost]
-    public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryDto dto)
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
+    public async Task<IActionResult> CreateCategory(
+        [FromBody] CreateCategoryDto dto,
+        CancellationToken cancellationToken)
     {
-        var created = await _categoryService.CreateCategoryAsync(dto, CurrentUserId);
+        var created = await _categoryService.CreateCategoryAsync(
+            dto,
+            CurrentUserId,
+            cancellationToken);
         return CreatedResponse(nameof(GetCategory), new { id = created.Id }, created, "Category created successfully.");
     }
 
@@ -55,9 +71,17 @@ public class CategoryController : BaseApiController
     /// Returns 400 if the new name duplicates another category of the user.
     /// </summary>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateCategory(int id, [FromBody] UpdateCategoryDto dto)
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
+    public async Task<IActionResult> UpdateCategory(
+        int id,
+        [FromBody] UpdateCategoryDto dto,
+        CancellationToken cancellationToken)
     {
-        var updated = await _categoryService.UpdateCategoryAsync(id, dto, CurrentUserId);
+        var updated = await _categoryService.UpdateCategoryAsync(
+            id,
+            dto,
+            CurrentUserId,
+            cancellationToken);
         return OkResponse(updated, "Category updated successfully.");
     }
 
@@ -66,9 +90,15 @@ public class CategoryController : BaseApiController
     /// but their CategoryId is set to null. Returns 404 if not found or not owned.
     /// </summary>
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteCategory(int id)
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
+    public async Task<IActionResult> DeleteCategory(
+        int id,
+        CancellationToken cancellationToken)
     {
-        await _categoryService.DeleteCategoryAsync(id, CurrentUserId);
+        await _categoryService.DeleteCategoryAsync(
+            id,
+            CurrentUserId,
+            cancellationToken);
         return OkResponse<object?>(null, "Category deleted. Associated links were preserved.");
     }
 }

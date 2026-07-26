@@ -16,9 +16,13 @@ public class CategoryService : ICategoryService
         _categoryRepository = categoryRepository;
     }
 
-    public async Task<List<CategoryResponseDto>> GetUserCategoriesAsync(int userId)
+    public async Task<List<CategoryResponseDto>> GetUserCategoriesAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var categories = await _categoryRepository.GetByUserIdWithCountAsync(userId);
+        var categories = await _categoryRepository.GetByUserIdWithCountAsync(
+            userId,
+            cancellationToken);
         return categories.Select(c => new CategoryResponseDto
         {
             Id = c.Id,
@@ -30,21 +34,30 @@ public class CategoryService : ICategoryService
         }).ToList();
     }
 
-    public async Task<CategoryResponseDto> GetCategoryByIdAsync(int id, int userId)
+    public async Task<CategoryResponseDto> GetCategoryByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var category = await _categoryRepository.GetByIdAsync(id)
+        var category = await _categoryRepository.GetOwnedByIdAsync(
+                id,
+                userId,
+                cancellationToken)
             ?? throw new NotFoundException($"Category with id {id} was not found.");
-
-        if (category.UserId != userId)
-            throw new NotFoundException($"Category with id {id} was not found.");
 
         return MapToResponse(category, 0);
     }
 
-    public async Task<CategoryResponseDto> CreateCategoryAsync(CreateCategoryDto dto, int userId)
+    public async Task<CategoryResponseDto> CreateCategoryAsync(
+        CreateCategoryDto dto,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var trimmedName = dto.Name.Trim();
-        var exists = await _categoryRepository.ExistsByNameAsync(userId, trimmedName);
+        var trimmedName = NormalizeName(dto.Name);
+        var exists = await _categoryRepository.ExistsByNameAsync(
+            userId,
+            trimmedName,
+            cancellationToken: cancellationToken);
         if (exists)
             throw new BadRequestException($"A category named \"{trimmedName}\" already exists.");
 
@@ -60,21 +73,29 @@ public class CategoryService : ICategoryService
         return MapToResponse(created, 0);
     }
 
-    public async Task<CategoryResponseDto> UpdateCategoryAsync(int id, UpdateCategoryDto dto, int userId)
+    public async Task<CategoryResponseDto> UpdateCategoryAsync(
+        int id,
+        UpdateCategoryDto dto,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var category = await _categoryRepository.GetByIdAsync(id)
+        var category = await _categoryRepository.GetOwnedByIdAsync(
+                id,
+                userId,
+                cancellationToken)
             ?? throw new NotFoundException($"Category with id {id} was not found.");
 
-        if (category.UserId != userId)
-            throw new NotFoundException($"Category with id {id} was not found.");
-
-        var trimmedName = dto.Name.Trim();
+        var trimmedName = NormalizeName(dto.Name);
 
         // Only check duplicate when name is actually changing
         var nameChanged = !string.Equals(category.Name, trimmedName, StringComparison.OrdinalIgnoreCase);
         if (nameChanged)
         {
-            var exists = await _categoryRepository.ExistsByNameAsync(userId, trimmedName, excludeId: id);
+            var exists = await _categoryRepository.ExistsByNameAsync(
+                userId,
+                trimmedName,
+                excludeId: id,
+                cancellationToken);
             if (exists)
                 throw new BadRequestException($"A category named \"{trimmedName}\" already exists.");
         }
@@ -87,19 +108,34 @@ public class CategoryService : ICategoryService
         return MapToResponse(category, 0);
     }
 
-    public async Task DeleteCategoryAsync(int id, int userId)
+    public async Task DeleteCategoryAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
     {
-        var category = await _categoryRepository.GetByIdAsync(id)
+        var category = await _categoryRepository.GetOwnedByIdAsync(
+                id,
+                userId,
+                cancellationToken)
             ?? throw new NotFoundException($"Category with id {id} was not found.");
 
-        if (category.UserId != userId)
-            throw new NotFoundException($"Category with id {id} was not found.");
-
-        // Null out CategoryId on all associated links before deleting
-        // (EF config is ClientSetNull, so we must do it explicitly)
-        await _categoryRepository.NullifyLinksAsync(id);
+        await _categoryRepository.NullifyOwnedLinksAsync(
+            id,
+            userId,
+            cancellationToken);
 
         await _categoryRepository.DeleteAsync(category);
+    }
+
+    private static string NormalizeName(string value)
+    {
+        var normalized = value.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            throw new BadRequestException("Category name is required.");
+        }
+
+        return normalized;
     }
 
     private static CategoryResponseDto MapToResponse(Category c, int linkCount) => new()

@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>LinkBoxRazorPagesClient-d8a5b838-e695-439a-bc9d-563ce39f2b61</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

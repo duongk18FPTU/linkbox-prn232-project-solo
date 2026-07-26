@@ -1,7 +1,9 @@
 using LinkBox.BusinessObjects.DTOs.Link;
 using LinkBox.Services.Interfaces;
+using LinkBoxWebAPI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LinkBoxWebAPI.Controllers;
 
@@ -44,6 +46,7 @@ public class LinkController : BaseApiController
     }
 
     [HttpPost]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> CreateLink(
         [FromBody] LinkCreateDto dto,
         CancellationToken cancellationToken)
@@ -61,6 +64,7 @@ public class LinkController : BaseApiController
     }
 
     [HttpPut("{id:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> UpdateLink(
         int id,
         [FromBody] LinkUpdateDto dto,
@@ -76,6 +80,7 @@ public class LinkController : BaseApiController
     }
 
     [HttpPatch("{id:int}/visibility")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> UpdateVisibility(
         int id,
         [FromBody] LinkVisibilityUpdateDto dto,
@@ -91,6 +96,7 @@ public class LinkController : BaseApiController
     }
 
     [HttpDelete("{id:int}")]
+    [EnableRateLimiting(ApiRateLimitPolicies.Interaction)]
     public async Task<IActionResult> DeleteLink(int id, CancellationToken cancellationToken)
     {
         await _linkService.DeleteLinkAsync(id, CurrentUserId, cancellationToken);

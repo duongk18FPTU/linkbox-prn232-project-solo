@@ -1,8 +1,4 @@
-using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text.Json;
 using LinkBox.BusinessObjects.DTOs.Auth;
-using LinkBox.BusinessObjects.DTOs.Common;
 using LinkBoxRazorPagesClient.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,20 +16,18 @@ namespace LinkBoxRazorPagesClient.Pages.Auth;
 [AllowAnonymous]
 public class GoogleCallbackModel : PageModel
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
+    private readonly AuthApiService _authApiService;
 
-    public GoogleCallbackModel(IHttpClientFactory httpClientFactory)
+    public GoogleCallbackModel(AuthApiService authApiService)
     {
-        _httpClientFactory = httpClientFactory;
+        _authApiService = authApiService;
     }
 
     public string? ErrorMessage { get; set; }
 
     public async Task<IActionResult> OnGetAsync(string? returnUrl = null)
     {
-        // 1 ── Read the external identity that ASP.NET Core cached after Google redirect
-        var result = await HttpContext.AuthenticateAsync("Google");
+        var result = await HttpContext.AuthenticateAsync("LinkBox.External");
 
         if (!result.Succeeded || result.Principal is null)
         {
@@ -41,52 +35,36 @@ public class GoogleCallbackModel : PageModel
             return Page();
         }
 
-        var claims = result.Principal.Claims.ToList();
-        var email = claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
-                    ?? claims.FirstOrDefault(c => c.Type == "email")?.Value;
-        var name = claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value
-                   ?? claims.FirstOrDefault(c => c.Type == "name")?.Value;
-        var avatarUrl = claims.FirstOrDefault(c => c.Type == "urn:google:picture")?.Value
-                        ?? claims.FirstOrDefault(c => c.Type == "picture")?.Value;
-
-        if (string.IsNullOrWhiteSpace(email))
+        var accessToken = result.Properties?.GetTokenValue("access_token");
+        if (string.IsNullOrWhiteSpace(accessToken))
         {
-            ErrorMessage = "Could not retrieve email from your Google account.";
+            ErrorMessage = "Google did not return a verifiable access token.";
+            await HttpContext.SignOutAsync("LinkBox.External");
             return Page();
         }
 
-        // 2 ── Call WebAPI to upsert User (register-or-login via Google)
-        var client = _httpClientFactory.CreateClient("LinkBoxApi");
-        var payload = new { Email = email, Name = name, AvatarUrl = avatarUrl };
-        var apiResponse = await client.PostAsJsonAsync("api/auth/google", payload);
-        var body = await apiResponse.Content.ReadAsStringAsync();
+        var (success, authResponse, error) =
+            await _authApiService.GoogleLoginAsync(
+                new GoogleLoginDto { AccessToken = accessToken },
+                HttpContext.RequestAborted);
+        await HttpContext.SignOutAsync("LinkBox.External");
 
-        if (!apiResponse.IsSuccessStatusCode)
+        if (!success || authResponse is null)
         {
-            try
-            {
-                var err = JsonSerializer.Deserialize<JsonElement>(body, JsonOpts);
-                ErrorMessage = err.TryGetProperty("message", out var m) ? m.GetString() : "Google sign-in failed via API.";
-            }
-            catch { ErrorMessage = "Google sign-in failed. Please try again."; }
+            ErrorMessage = error ?? "Google sign-in failed. Please try again.";
             return Page();
         }
 
-        var wrapped = JsonSerializer.Deserialize<ApiResponse<AuthResponseDto>>(body, JsonOpts);
-
-        if (wrapped?.Data is null)
-        {
-            ErrorMessage = "Google sign-in failed. No token received from API.";
-            return Page();
-        }
-
-        // 3 ── Sign in with local Cookie
-        await AuthApiService.SignInWithCookieAsync(HttpContext, wrapped.Data, isPersistent: true);
+        await AuthApiService.SignInWithCookieAsync(
+            HttpContext,
+            authResponse,
+            isPersistent: true);
         TempData.Remove("ErrorMessage");
 
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        var safeReturnUrl = LocalUrlSanitizer.Sanitize(returnUrl);
+        if (safeReturnUrl is not null)
         {
-            return Redirect(returnUrl);
+            return LocalRedirect(safeReturnUrl);
         }
 
         return RedirectToPage("/Index");

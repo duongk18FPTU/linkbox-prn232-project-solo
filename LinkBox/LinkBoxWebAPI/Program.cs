@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using LinkBox.DataAccess;
 using LinkBox.DataAccess.DAOs;
 using LinkBox.Repositories.Interfaces;
@@ -11,7 +15,9 @@ using LinkBox.Repositories.Implementations;
 using LinkBox.Services.Interfaces;
 using LinkBox.Services.Implementations;
 using LinkBox.BusinessObjects.DTOs.Common;
+using LinkBoxWebAPI.Authentication;
 using LinkBoxWebAPI.Middleware;
+using LinkBoxWebAPI.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +53,12 @@ builder.Services.AddScoped<ITagService, TagService>();
 builder.Services.AddScoped<ISharedBoxService, SharedBoxService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IBookmarkletService, BookmarkletService>();
+builder.Services.AddHttpClient<IGoogleIdentityVerifier, GoogleIdentityVerifier>(
+    client =>
+    {
+        client.BaseAddress = new Uri("https://openidconnect.googleapis.com/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    });
 builder.Services.AddSingleton(TimeProvider.System);
 
 // CORS Setup for Razor Pages Client
@@ -54,16 +66,36 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("LinkBoxCorsPolicy", policy =>
     {
-        policy.SetIsOriginAllowed(_ => true) // Allows localhost client origins
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>()
+            ?? Array.Empty<string>();
+
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }
     });
 });
 
 // JWT Authentication Setup
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-var key = jwtSettings["Key"] ?? "default_secret_key_that_is_long_enough_for_jwt_32_chars";
+var key = jwtSettings["Key"];
+if (string.IsNullOrWhiteSpace(key)
+    || Encoding.UTF8.GetByteCount(key) < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key must be supplied by user secrets or an environment variable and contain at least 32 bytes.");
+}
+
+var issuer = jwtSettings["Issuer"]
+    ?? throw new InvalidOperationException("Jwt:Issuer is not configured.");
+var audience = jwtSettings["Audience"]
+    ?? throw new InvalidOperationException("Jwt:Audience is not configured.");
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -77,10 +109,78 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"] ?? "LinkBoxAPI",
-        ValidAudience = jwtSettings["Audience"] ?? "LinkBoxClient",
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))
+        ValidIssuer = issuer,
+        ValidAudience = audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+        ClockSkew = TimeSpan.Zero
     };
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var retryAfter = context.Lease.TryGetMetadata(
+            MetadataName.RetryAfter,
+            out var retryAfterValue)
+            ? retryAfterValue
+            : TimeSpan.FromMinutes(1);
+        var retryAfterSeconds = Math.Max(
+            1,
+            (int)Math.Ceiling(retryAfter.TotalSeconds));
+
+        context.HttpContext.Response.Headers["Retry-After"] =
+            retryAfterSeconds.ToString();
+        context.HttpContext.Response.ContentType = "application/json";
+
+        var response = ApiResponse<RateLimitStatusDto>.ErrorResponse(
+            "Too many requests. Please wait before trying again.");
+        response.Data = new RateLimitStatusDto
+        {
+            RetryAfterSeconds = retryAfterSeconds
+        };
+
+        await context.HttpContext.Response.WriteAsync(
+            JsonSerializer.Serialize(
+                response,
+                new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                }),
+            cancellationToken);
+    };
+
+    options.AddPolicy(
+        ApiRateLimitPolicies.Authentication,
+        httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown-client",
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 4,
+                QueueLimit = 0,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            }));
+
+    options.AddPolicy(
+        ApiRateLimitPolicies.Interaction,
+        httpContext => RateLimitPartition.GetTokenBucketLimiter(
+            partitionKey: httpContext.User.FindFirstValue(
+                    ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown-client",
+            factory: _ => new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = 30,
+                TokensPerPeriod = 10,
+                ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+                AutoReplenishment = true,
+                QueueLimit = 0,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            }));
 });
 
 // Configure Custom Model Validation Formatting
@@ -152,6 +252,7 @@ app.UseHttpsRedirection();
 app.UseCors("LinkBoxCorsPolicy");
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

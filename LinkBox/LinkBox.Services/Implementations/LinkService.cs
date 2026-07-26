@@ -59,7 +59,10 @@ public class LinkService : ILinkService
         var tags = NormalizeTags(createDto.Tags);
 
         ValidateVisibility(createDto.Visibility);
-        await ValidateCategoryOwnershipAsync(createDto.CategoryId, userId);
+        await ValidateCategoryOwnershipAsync(
+            createDto.CategoryId,
+            userId,
+            cancellationToken);
 
         if (await _linkRepository.ExistsByUrlAsync(
             userId,
@@ -111,7 +114,10 @@ public class LinkService : ILinkService
         var tags = NormalizeTags(updateDto.Tags);
 
         ValidateVisibility(updateDto.Visibility);
-        await ValidateCategoryOwnershipAsync(updateDto.CategoryId, userId);
+        await ValidateCategoryOwnershipAsync(
+            updateDto.CategoryId,
+            userId,
+            cancellationToken);
 
         if (await _linkRepository.ExistsByUrlAsync(
             userId,
@@ -199,15 +205,21 @@ public class LinkService : ILinkService
             ?? throw new NotFoundException($"Link with id {id} was not found.");
     }
 
-    private async Task ValidateCategoryOwnershipAsync(int? categoryId, int userId)
+    private async Task ValidateCategoryOwnershipAsync(
+        int? categoryId,
+        int userId,
+        CancellationToken cancellationToken)
     {
         if (!categoryId.HasValue)
         {
             return;
         }
 
-        var category = await _categoryRepository.GetByIdAsync(categoryId.Value);
-        if (category is null || category.UserId != userId)
+        var category = await _categoryRepository.GetOwnedByIdAsync(
+            categoryId.Value,
+            userId,
+            cancellationToken);
+        if (category is null)
         {
             throw new NotFoundException("Category was not found.");
         }

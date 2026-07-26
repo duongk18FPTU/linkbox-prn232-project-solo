@@ -68,8 +68,11 @@ public class LinkServiceTests
     [Fact]
     public async Task CreateLink_CategoryOwnedByAnotherUser_ThrowsNotFound()
     {
-        _categoryRepository.GetByIdAsync(8)
-            .Returns(new Category { Id = 8, UserId = 99, Name = "Other user" });
+        _categoryRepository.GetOwnedByIdAsync(
+                8,
+                1,
+                Arg.Any<CancellationToken>())
+            .Returns((Category?)null);
 
         var dto = ValidCreateDto();
         dto.CategoryId = 8;
@@ -77,6 +80,10 @@ public class LinkServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() =>
             _service.CreateLinkAsync(dto, userId: 1));
 
+        await _categoryRepository.Received(1).GetOwnedByIdAsync(
+            8,
+            1,
+            Arg.Any<CancellationToken>());
         await _linkRepository.DidNotReceive().CreateAsync(Arg.Any<Link>());
     }
 

@@ -13,14 +13,37 @@ public class CategoryRepository : ICategoryRepository
         _categoryDAO = categoryDAO;
     }
 
-    public async Task<List<Category>> GetAllAsync() => await _categoryDAO.GetAllAsync();
-    public async Task<Category?> GetByIdAsync(int id) => await _categoryDAO.GetByIdAsync(id);
-    public async Task<Category?> GetByIdWithLinksAsync(int id) => await _categoryDAO.GetByIdWithLinksAsync(id);
-    public async Task<List<CategoryWithCount>> GetByUserIdWithCountAsync(int userId) =>
-        await _categoryDAO.GetByUserIdWithCountAsync(userId);
-    public async Task<bool> ExistsByNameAsync(int userId, string name, int? excludeId = null) =>
-        await _categoryDAO.ExistsByNameAsync(userId, name, excludeId);
-    public async Task NullifyLinksAsync(int categoryId) => await _categoryDAO.NullifyLinksAsync(categoryId);
+    public Task<Category?> GetOwnedByIdAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        _categoryDAO.GetOwnedByIdAsync(id, userId, cancellationToken);
+
+    public Task<List<CategoryWithCount>> GetByUserIdWithCountAsync(
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        _categoryDAO.GetByUserIdWithCountAsync(userId, cancellationToken);
+
+    public Task<bool> ExistsByNameAsync(
+        int userId,
+        string name,
+        int? excludeId = null,
+        CancellationToken cancellationToken = default) =>
+        _categoryDAO.ExistsByNameAsync(
+            userId,
+            name,
+            excludeId,
+            cancellationToken);
+
+    public Task NullifyOwnedLinksAsync(
+        int categoryId,
+        int userId,
+        CancellationToken cancellationToken = default) =>
+        _categoryDAO.NullifyOwnedLinksAsync(
+            categoryId,
+            userId,
+            cancellationToken);
+
     public async Task<Category> CreateAsync(Category category) => await _categoryDAO.CreateAsync(category);
     public async Task UpdateAsync(Category category) => await _categoryDAO.UpdateAsync(category);
     public async Task DeleteAsync(Category category) => await _categoryDAO.DeleteAsync(category);

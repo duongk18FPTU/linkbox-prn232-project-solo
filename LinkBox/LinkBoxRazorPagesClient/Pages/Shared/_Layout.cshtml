@@ -15,7 +15,7 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header class="app-header">
-        <nav class="app-nav" role="navigation" aria-label="Main navigation">
+        <nav class="app-nav" aria-label="Main navigation">
             <div class="nav-brand">
                 <a href="/" class="brand-link" aria-label="LinkBox home">
                     <span class="brand-icon" aria-hidden="true">LB</span>
@@ -23,10 +23,21 @@
                 </a>
             </div>
 
-            <div class="nav-actions">
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    var currentPath = Context.Request.Path;
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var currentPath = Context.Request.Path;
+                <button class="nav-menu-toggle"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="primary-navigation"
+                        data-nav-toggle>
+                    <span data-nav-toggle-label>Menu</span>
+                </button>
+
+                <div class="nav-panel-shell"
+                     id="primary-navigation"
+                     data-nav-panel>
+                    <div class="nav-actions nav-panel-core">
                     <a href="/Dashboard"
                        id="dashboard-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Dashboard") ? "active" : null)"
@@ -60,15 +71,29 @@
                        id="discover-link"
                        class="nav-btn nav-btn-ghost @(currentPath.StartsWithSegments("/Discover") ? "active" : null)"
                        aria-current="@(currentPath.StartsWithSegments("/Discover") ? "page" : null)">Discover</a>
-                    <span class="nav-user-name">@User.Identity.Name</span>
-                    <a href="/Auth/Logout" id="logout-link" class="nav-btn nav-btn-ghost">Sign out</a>
-                }
-                else
-                {
+                        <span class="nav-user-name" title="@User.Identity.Name">
+                            @User.Identity.Name
+                        </span>
+                        <form method="post"
+                              asp-page="/Auth/Logout"
+                              class="nav-logout-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit"
+                                    id="logout-link"
+                                    class="nav-btn nav-btn-ghost">
+                                Sign out
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="nav-actions nav-actions-public">
                     <a href="/Auth/Login" id="login-link" class="nav-btn nav-btn-ghost">Sign in</a>
                     <a href="/Auth/Register" id="register-link" class="nav-btn nav-btn-primary">Get started</a>
-                }
-            </div>
+                </div>
+            }
         </nav>
     </header>
 

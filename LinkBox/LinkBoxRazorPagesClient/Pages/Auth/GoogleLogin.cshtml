@@ -1,30 +1,24 @@
 @page
 @model GoogleLoginModel
 @{
-    ViewData["Title"] = "Connecting to Google — LinkBox";
+    ViewData["Title"] = "Connecting to Google - LinkBox";
     Layout = "_AuthLayout";
 }
 
-<div class="auth-card" style="text-align: center; padding: 2.5rem 2rem;">
-    <div class="auth-logo" style="justify-content: center; margin-bottom: 1.5rem;">
-        <span class="logo-icon">⬡</span>
+<div class="auth-card google-status-card">
+    <div class="auth-logo auth-logo-centered">
+        <span class="logo-icon">LB</span>
         <span class="logo-text">LinkBox</span>
     </div>
-    
-    <div style="margin: 2rem 0;">
-        <div style="width: 40px; height: 40px; border: 3px solid rgba(99, 102, 241, 0.2); border-top-color: #6366f1; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto;"></div>
+
+    <div class="google-loading-wrap" aria-hidden="true">
+        <div class="google-spinner"></div>
     </div>
 
-    <h2 style="font-size: 1.125rem; font-weight: 600; color: #f8fafc; margin-bottom: 0.5rem;">Redirecting to Google...</h2>
+    <h1 class="google-status-title">Redirecting to Google...</h1>
     <p class="auth-subtitle">Please wait while we connect your account.</p>
 
-    <div style="margin-top: 2rem;">
+    <div class="google-status-actions">
         <a href="/Auth/Login" class="auth-link">Cancel and return to Sign In</a>
     </div>
 </div>
-
-<style>
-    @@keyframes spin {
-        to { transform: rotate(360deg); }
-    }
-</style>
